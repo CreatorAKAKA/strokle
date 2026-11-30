@@ -5,8 +5,11 @@ import math
 from wordfreq import get_frequency_dict, zipf_frequency
 from pathlib import Path
 from jamdict import Jamdict
+from sudachipy import dictionary, tokenizer
 
 jam = Jamdict()
+
+tok = dictionary.Dictionary().tokenizer()
 
 frequency_dict = get_frequency_dict("ja", "best")
 
@@ -59,6 +62,14 @@ def get_priority(tags):
 
     return score
 
+def get_normalized_form(word):
+    return tuple(
+        m.dictionary_form()
+        for m in tok.tokenize(
+            word, tokenizer.Tokenizer.SplitMode.C
+        )
+        if m.part_of_speech()[0] != "助動詞"
+    )
 
 def get_vocabulary(kanji):
     candidates = []
@@ -141,6 +152,7 @@ def get_vocabulary(kanji):
 
     selected = []
     seen = set()
+    seen_forms = set()
 
     for item in ranked:
         if any(
@@ -149,6 +161,14 @@ def get_vocabulary(kanji):
         ):
             continue
 
+        normalized = get_normalized_form(
+            item["word"].replace("□", kanji)
+        )
+
+        if normalized in seen_forms:
+            continue
+
+        seen_forms.add(normalized)
         seen.add(item["word"])
 
         selected.append({
