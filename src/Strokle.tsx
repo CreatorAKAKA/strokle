@@ -203,7 +203,8 @@ function Strokle() {
           </button>
         ))}
       </div>
-
+      <div className={`strokle-game-layout ${finished ? 'finished' : ''}`}>
+        <div className="strokle-board-section">
       <div className="strokle-board">
         {Array.from({ length: 9 }, (_, index) => {
           const guess = guesses[index]
@@ -236,7 +237,7 @@ function Strokle() {
             : `The answer was ${target}`}
         </h2>
       )}
-
+      </div>
       <div className="strokle-hints">
         {!finished && (
             <p className="strokle-hints-title">
@@ -361,7 +362,7 @@ function Strokle() {
         )}
       </div>
 
-
+    </div>
       {!finished && (
         <div className="strokle-input">
           <input
