@@ -461,42 +461,40 @@
 }
 
 .strokle-game-layout {
-    width: 100%;
-}
-
-.strokle-game-layout.finished {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: center;
+    align-items: start;
     gap: 80px;
+    width: 100%;
     max-width: 1250px;
     margin: 0 auto;
 }
 
-.strokle-game-layout.finished .strokle-hints {
-    width: 100%;
-    min-width: 0;
-    margin: 0;
-}
-
-@media (max-width: 800px) {
-    .strokle-game-layout.finished {
-        grid-template-columns: 1fr;
-        gap: 20px;
-    }
-}
-
-.strokle-game-layout.finished .strokle-board-section {
+.strokle-game-layout .strokle-board-section {
     min-width: 0;
     width: 100%;
 }
 
-.strokle-game-layout.finished .strokle-board {
+.strokle-game-layout .strokle-board {
     width: 100%;
     max-width: 100%;
     box-sizing: border-box;
 }
 
-.strokle-game-layout.finished .strokle-hints {
+.strokle-game-layout .strokle-hints {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
     box-sizing: border-box;
+}
+
+@media (max-width: 800px) {
+    .strokle-game-layout {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+}
+
+.strokle-hints .strokle-input {
+    margin-top: 24px;
 }

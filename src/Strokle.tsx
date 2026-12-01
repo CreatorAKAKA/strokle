@@ -360,9 +360,7 @@ function Strokle() {
             </div>
           </div>
         )}
-      </div>
 
-    </div>
       {!finished && (
         <div className="strokle-input">
           <input
@@ -397,6 +395,8 @@ function Strokle() {
       {error && (
         <p className="strokle-error">{error}</p>
       )}
+      </div>
+    </div>
 
       
 
