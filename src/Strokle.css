@@ -361,6 +361,7 @@
 }
 
 .strokle-vocab-item ruby {
+  color: #f9a8d4;
   font-size: 1.25rem;
   font-weight: 600;
   ruby-align: center;
@@ -447,7 +448,7 @@
 }
 
 .strokle-answer-review .strokle-answer-readings strong {
-  color: #f7eaf2;
+  color: #f9a8d4;
   font-size: 16px;
   font-weight: 600;
 }
