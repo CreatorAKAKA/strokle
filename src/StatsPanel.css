@@ -1,0 +1,181 @@
+.stats-panel {
+  width: 100%;
+  max-width: 480px;
+  box-sizing: border-box;
+  padding: 24px;
+  color: #f7eaf2;
+}
+
+.stats-panel h2 {
+  margin: 0 0 20px;
+  font-size: 26px;
+  text-align: center;
+  color: #f9a8d4;
+}
+
+/* Difficulty filters */
+
+.stats-filters {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 24px;
+}
+
+.stats-filters button {
+  padding: 7px 12px;
+  border: 1px solid #5a4556;
+  border-radius: 8px;
+  background: #251f29;
+  color: #c7adbe;
+  font-size: 12px;
+  cursor: pointer;
+  transition: 0.15s ease;
+}
+
+.stats-filters button:hover {
+  background: #392b38;
+}
+
+.stats-filters button.active {
+  background: #493043;
+  border-color: #efa5ce;
+  color: #f9a8d4;
+}
+
+/* KDA */
+
+.stats-kda {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+  padding: 8px 0 24px;
+  border-bottom: 1px solid #493547;
+}
+
+.stats-kda > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.stats-kda strong {
+  font-size: 40px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-kda div span {
+  font-size: 12px;
+  color: #c7adbe;
+}
+
+.stats-kills strong {
+  color: #86cba0;
+}
+
+.stats-deaths strong {
+  color: #f2a0b3;
+}
+
+.stats-assists strong {
+  color: #e9c78d;
+}
+
+.stats-slash {
+  font-size: 32px;
+  color: #716876;
+}
+
+/* Statistics grid */
+
+.stats-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px 12px;
+  padding: 24px 0;
+  border-bottom: 1px solid #493547;
+}
+
+.stats-metric {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+}
+
+.stats-metric strong {
+  font-size: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-metric span {
+  font-size: 12px;
+  color: #c7adbe;
+}
+
+/* Guess distribution */
+
+.stats-panel h3 {
+  margin: 20px 0 14px;
+  font-size: 16px;
+  color: #f7eaf2;
+}
+
+.stats-distribution {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stats-distribution-row {
+  display: grid;
+  grid-template-columns: 16px 1fr 28px;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.stats-distribution-row > span:last-child {
+  text-align: right;
+  color: #c7adbe;
+}
+
+.stats-bar-track {
+  height: 14px;
+  background: #302538;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.stats-bar {
+  height: 100%;
+  background: #b77a9b;
+  border-radius: 4px;
+  transition: width 0.25s ease;
+}
+
+/* Mobile */
+
+@media (max-width: 480px) {
+  .stats-panel {
+    padding: 16px;
+  }
+
+  .stats-kda {
+    gap: 14px;
+  }
+
+  .stats-kda strong {
+    font-size: 32px;
+  }
+
+  .stats-metric strong {
+    font-size: 20px;
+  }
+}

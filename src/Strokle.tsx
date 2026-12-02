@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
+import { recordGame } from './strokleStats'
 import './Strokle.css'
 import { kanjiData } from './kanjiData'
 import KanjiGlyph from './KanjiGlyph'
@@ -7,6 +8,13 @@ import type { MatchStatus } from './strokleMatcher'
 import RadicalBank from './RadicalBank'
 import joyoData from './data/joyo.json'
 import strokleHints from './data/strokle-hints.json'
+import StatsPanel from './StatsPanel'
+import {
+  getSavedGame,
+  saveGame,
+  getLastDifficulty,
+  saveLastDifficulty,
+} from './strokleSave'
 
 type Difficulty = 'N5' | 'N4' | 'N3' | 'N2' | 'N1' | 'All'
 
@@ -28,25 +36,76 @@ function getAnswerPool(difficulty: Difficulty) {
 
 function Strokle() {
   const [difficulty, setDifficulty] =
-    useState<Difficulty>('N3')
+    useState<Difficulty>(getLastDifficulty)
 
-  const answerPool = getAnswerPool(difficulty)
-
-  const [target, setTarget] = useState(
-    () => answerPool[Math.floor(Math.random() * answerPool.length)]
+  const [initialGame] = useState(
+    () => getSavedGame(difficulty)
   )
+
+  const [target, setTarget] = useState(() => {
+    if (initialGame) return initialGame.target
+
+    const pool = getAnswerPool(difficulty)
+
+    return pool[Math.floor(Math.random() * pool.length)]
+  })
+
   const [input, setInput] = useState('')
-  const [guesses, setGuesses] = useState<string[]>([])
+
+  const [guesses, setGuesses] = useState<string[]>(
+    initialGame?.guesses ?? []
+  )
+
+  const [gameId, setGameId] = useState(
+    () => initialGame?.gameId ?? crypto.randomUUID()
+  )
+
+  const [hasSutegoma, setHasSutegoma] = useState(
+    initialGame?.hasSutegoma ?? false
+  )
+
   const [guessColors, setGuessColors] = useState<
     Record<string, Record<string, MatchStatus>>
-  >({})
+  >(initialGame?.guessColors ?? {})
+
   const [error, setError] = useState('')
-  const [revealedHints, setRevealedHints] = useState<number[]>([])
+
+  const [revealedHints, setRevealedHints] = useState<number[]>(
+    initialGame?.revealedHints ?? []
+  )
+
   const hintThresholds = [2, 4, 6, 8]
+
+  const [showStats, setShowStats] = useState(false)
+  const matchingRef = useRef(false)
+  const [isMatching, setIsMatching] = useState(false)
 
   const won = guesses.includes(target)
   const lost = guesses.length >= 9 && !won
   const finished = won || lost
+  useEffect(() => {
+    if (!finished) return
+
+    recordGame({
+      id: gameId,
+      difficulty,
+      target,
+      won,
+      guesses: guesses.length - (hasSutegoma ? 1 : 0),
+      guessedKanji: guesses.slice(hasSutegoma ? 1 : 0),
+      hintsUsed: revealedHints.length,
+      completedAt: Date.now(),
+    })
+  }, [
+    finished,
+    gameId,
+    difficulty,
+    target,
+    won,
+    guesses,
+    hasSutegoma,
+    revealedHints.length,
+  ])
 
   const targetHints = (
     strokleHints as Record<string, {
@@ -78,15 +137,42 @@ function Strokle() {
   const remaining = (hintThresholds[nextHint] ?? 0) - guesses.length
 
   const [componentStatuses, setComponentStatuses] =
-    useState<Record<string, MatchStatus>>({})
+    useState<Record<string, MatchStatus>>(
+      initialGame?.componentStatuses ?? {}
+    )
 
+  useEffect(() => {
+    if (hasSutegoma && guesses.length === 0) return
 
-  console.log('Component statuses:', componentStatuses)
+    saveGame(difficulty, {
+      gameId,
+      target,
+      guesses,
+      hasSutegoma,
+      guessColors,
+      componentStatuses,
+      revealedHints,
+    })
+
+    saveLastDifficulty(difficulty)
+  }, [
+    difficulty,
+    gameId,
+    target,
+    guesses,
+    hasSutegoma,
+    guessColors,
+    componentStatuses,
+    revealedHints,
+  ])
   
   async function submitGuess(
     automaticGuess?: string,
     nextTarget?: string
   ) {
+
+    if (matchingRef.current) return
+
     const automatic = automaticGuess !== undefined
 
     if (finished && !automatic) return
@@ -104,6 +190,8 @@ function Strokle() {
       return
     }
 
+    matchingRef.current = true
+    setIsMatching(true)
     
     try {
       const matches = await matchVGKanji(guess, currentTarget)
@@ -148,13 +236,44 @@ function Strokle() {
     } catch (error) {
       console.error('Strokle matching failed:', error)
       setError('Could not check this guess. Please try again.')
+      if (automatic) {
+        setHasSutegoma(false)
+      }
+    } finally {
+      matchingRef.current = false
+      setIsMatching(false)
     }
+  }
+
+  function switchDifficulty(level: Difficulty) {
+    if (level === difficulty || matchingRef.current) return
+
+    const saved = getSavedGame(level)
+    const pool = getAnswerPool(level)
+
+    setDifficulty(level)
+
+    setTarget(
+      saved?.target ??
+      pool[Math.floor(Math.random() * pool.length)]
+    )
+
+    setGameId(saved?.gameId ?? crypto.randomUUID())
+    setGuesses(saved?.guesses ?? [])
+    setHasSutegoma(saved?.hasSutegoma ?? false)
+    setGuessColors(saved?.guessColors ?? {})
+    setComponentStatuses(saved?.componentStatuses ?? {})
+    setRevealedHints(saved?.revealedHints ?? [])
+
+    setInput('')
+    setError('')
   }
 
   async function newGame(
     nextDifficulty: Difficulty = difficulty,
     inheritGuess = false
   ) {
+    if (matchingRef.current) return
     const previousAnswer = target
     const pool = getAnswerPool(nextDifficulty)
 
@@ -168,6 +287,8 @@ function Strokle() {
 
     setDifficulty(nextDifficulty)
     setTarget(nextTarget)
+    setGameId(crypto.randomUUID())
+    setHasSutegoma(inheritGuess && previousAnswer !== nextTarget)
     setGuesses([])
     setGuessColors({})
     setComponentStatuses({})
@@ -182,7 +303,52 @@ function Strokle() {
 
   return (
     <div className="strokle-page">
-      <h1>Strokle</h1>
+      <div className="strokle-title-row">
+        <h1>Strokle</h1>
+
+        <button
+          className="stats-toggle"
+          onClick={() => setShowStats(true)}
+          title="Statistics"
+          aria-label="Open statistics"
+        >
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+          >
+            <rect x="3" y="12" width="4" height="9" rx="1" />
+            <rect x="10" y="7" width="4" height="14" rx="1" />
+            <rect x="17" y="3" width="4" height="18" rx="1" />
+          </svg>
+        </button>
+      </div>
+
+      {showStats && (
+        <div
+          className="stats-overlay"
+          onClick={() => setShowStats(false)}
+        >
+          <div
+            className="stats-modal"
+            onClick={event => event.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Strokle Statistics"
+          >
+            <button
+              className="stats-close"
+              onClick={() => setShowStats(false)}
+              aria-label="Close statistics"
+            >
+              ×
+            </button>
+
+            <StatsPanel />
+          </div>
+        </div>
+      )}
 
       <p className="strokle-subtitle">
         Every kanji tells a story. Piece it together.
@@ -193,11 +359,8 @@ function Strokle() {
           <button
             key={level}
             className={difficulty === level ? 'active' : ''}
-            onClick={() => {
-              if (level !== difficulty) {
-                newGame(level)
-              }
-            }}
+            onClick={() => switchDifficulty(level)}
+            disabled={isMatching}
           >
             {level}
           </button>
@@ -385,7 +548,7 @@ function Strokle() {
 
           <button
             onClick={() => submitGuess()}
-            disabled={!input.trim()}
+            disabled={!input.trim() || isMatching}
           >
             Guess
           </button>
@@ -403,7 +566,7 @@ function Strokle() {
       {finished && (
         <div className="strokle-result">
 
-          <button onClick={() => newGame(difficulty, true)}>
+          <button onClick={() => newGame(difficulty, won)}>
             Play Again
           </button>
         </div>

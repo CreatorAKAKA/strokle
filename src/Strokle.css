@@ -498,3 +498,109 @@
 .strokle-hints .strokle-input {
     margin-top: 24px;
 }
+
+.strokle-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.stats-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  background: transparent;
+  color: #c7adbe;
+  border: 1px solid #5a4556;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: 0.15s ease;
+}
+
+.stats-toggle:hover {
+  color: #f9a8d4;
+  background: #493043;
+  border-color: #efa5ce;
+}
+
+.stats-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(5px);
+}
+
+.stats-modal {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #201c26;
+  border: 1px solid #5a4556;
+  border-radius: 20px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+}
+
+.stats-close {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  padding: 4px 8px;
+  border: none;
+  background: transparent;
+  color: #c7adbe;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.stats-close:hover {
+  color: #f9a8d4;
+}
+
+/* Statistics tooltips */
+
+.stats-tooltip {
+  position: relative;
+  cursor: help;
+}
+
+.stats-tooltip::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translate(-50%, 4px);
+  width: max-content;
+  max-width: 160px;
+  padding: 9px 12px;
+  background: #352938;
+  border: 1px solid #72566b;
+  border-radius: 8px;
+  color: #f7eaf2;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: center;
+  white-space: normal;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: 20;
+  transition: 0.15s ease;
+}
+
+.stats-tooltip:hover::after,
+.stats-tooltip:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}

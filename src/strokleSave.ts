@@ -1,0 +1,59 @@
+import type { Difficulty } from './strokleStats'
+import type { MatchStatus } from './strokleMatcher'
+
+export type SavedGame = {
+  gameId: string
+  target: string
+  guesses: string[]
+  hasSutegoma: boolean
+  guessColors: Record<string, Record<string, MatchStatus>>
+  componentStatuses: Record<string, MatchStatus>
+  revealedHints: number[]
+}
+
+const GAME_KEY = 'strokle-saved-games'
+const DIFFICULTY_KEY = 'strokle-last-difficulty'
+
+type SavedGames = Partial<Record<Difficulty, SavedGame>>
+
+function getSavedGames(): SavedGames {
+  try {
+    const stored = localStorage.getItem(GAME_KEY)
+    return stored ? JSON.parse(stored) : {}
+  } catch {
+    return {}
+  }
+}
+
+export function getSavedGame(
+  difficulty: Difficulty
+): SavedGame | undefined {
+  return getSavedGames()[difficulty]
+}
+
+export function saveGame(
+  difficulty: Difficulty,
+  game: SavedGame
+) {
+  const games = getSavedGames()
+
+  games[difficulty] = game
+
+  localStorage.setItem(GAME_KEY, JSON.stringify(games))
+}
+
+export function getLastDifficulty(): Difficulty {
+  const stored = localStorage.getItem(DIFFICULTY_KEY)
+
+  const valid: Difficulty[] = [
+    'N5', 'N4', 'N3', 'N2', 'N1', 'All'
+  ]
+
+  return valid.includes(stored as Difficulty)
+    ? stored as Difficulty
+    : 'N3'
+}
+
+export function saveLastDifficulty(difficulty: Difficulty) {
+  localStorage.setItem(DIFFICULTY_KEY, difficulty)
+}
