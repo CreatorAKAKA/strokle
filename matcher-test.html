@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Strokle Matcher Test</title>
+  <style>
+  body {
+    background: #211c25;
+    color: #f7eaf2;
+    font-family: sans-serif;
+    padding: 24px;
+  }
+
+  #visual-tests {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 16px;
+  }
+
+  .test-card {
+    background: #302934;
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+  }
+
+  .test-glyphs {
+    display: flex;
+    gap: 12px;
+  }
+
+  .strokle-glyph {
+    width: 50%;
+  }
+
+  .strokle-guide {
+    stroke: #49404e;
+    stroke-width: 0.5;
+    stroke-dasharray: 3 3;
+  }
+</style>
+</head>
+<body>
+  <pre id="output">Running tests...</pre>
+  <h2>Visual Regression Tests</h2>
+
+  <div id="visual-tests"></div>
+
+  <script
+    type="module"
+    src="/matcher-visual-test.tsx"
+  ></script>
+  <script type="module">
+    import { getVGComponents } from '/src/kanjiVG.ts'
+    import { matchVGKanji } from '/src/strokleMatcher.ts'
+
+    const tests = [
+      ['濃', '量', '日', 4, 1],
+      ['農', '日', '日', 4, 1],
+      ['曲', '日', '日', 4, 1],
+      ['術', '行', '行', 6, 1],
+      ['武', '弋', '弋', 3, 1],
+      ['森', '木', '木', 4, 3],
+      ['歌', '丁', '丁', 2, 2],
+      ['箋', '弋', '弋', 3, 2],
+      ['巨', '匚', '匚', 3, 1],
+    ]
+
+    const lines = []
+
+    for (const [guess, target, character, strokes, count] of tests) {
+      const components = await getVGComponents(guess)
+      const instances = components.filter(
+        c => c.character === character
+      )
+
+      const matches = await matchVGKanji(guess, target)
+      const matched = matches.filter(
+        m => m.character === character &&
+             m.status !== 'absent'
+      )
+
+      const extractionPassed =
+        instances.length === count &&
+        instances.every(c => c.strokeIds.length === strokes)
+
+      const matchingPassed =
+        matched.length === 1 &&
+        matched[0].strokeIds.length === strokes
+
+      lines.push(
+        `${extractionPassed && matchingPassed ? 'PASS' : 'FAIL'}: ${guess} → ${target}`,
+        `  Component: ${character}`,
+        `  Extraction: ${extractionPassed ? 'PASS' : 'FAIL'}`,
+        `  Matching: ${matchingPassed ? 'PASS' : 'FAIL'}`,
+        `  Instances: ${instances.length}`,
+        ...instances.map(c =>
+          `    ${c.strokeIds.join(', ')}`
+        ),
+        ...matched.map(m =>
+          `  Matched: ${m.status} | ${m.strokeIds.join(', ')}`
+        ),
+        ''
+      )
+    }
+
+    document.getElementById('output').textContent =
+      lines.join('\n')
+  </script>
+</body>
+</html>

@@ -38,6 +38,7 @@ export type VGMatch = {
   id: string
   character: string
   status: MatchStatus
+  strokeIds: string[]
 }
 
 export async function matchVGKanji(
@@ -115,6 +116,7 @@ export async function matchVGKanji(
     results.push({
       id: pair.guess.id,
       character: pair.guess.character,
+      strokeIds: pair.guess.strokeIds,
       status: pair.overlap >= 0.45
         ? 'correct'
         : 'misplaced',
@@ -159,6 +161,7 @@ export async function matchVGKanji(
       results.push({
         id: child.id,
         character: child.character,
+        strokeIds: child.strokeIds,
         status: correctPosition ? 'correct' : 'misplaced',
       })
     }
@@ -173,6 +176,7 @@ export async function matchVGKanji(
       results.push({
         id: component.id,
         character: component.character,
+        strokeIds: component.strokeIds,
         status: 'absent',
       })
     }

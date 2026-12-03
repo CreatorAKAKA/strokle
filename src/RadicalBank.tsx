@@ -1,13 +1,16 @@
+import { useState, useMemo } from 'react'
 import './RadicalBank.css'
 import type { MatchStatus } from './strokleMatcher'
-
-const components = Array.from(
-  '一丨丶丿乙亅二亠人亻儿入八刀刂力勹匕十卜' +
-  '口囗土士夕大女子宀寸小⺍山川工巾干广弓' +
-  '心忄手扌日月木水氵火灬犬犭王田目石示礻' +
-  '禾竹米糸耳肉艹虫衣衤言貝足車辶金門阝雨' +
-  '青白立音食馬魚鳥隹羊羽寺林青争'
-)
+import {
+  getComponentInfo,
+  getComponentFrequency,
+  matchesComponent,
+  findKanjiByComponents,
+  getCompatibleComponents,
+  getComponentCandidates,
+  allJoyoKanji,
+} from './radicalData'
+import ComponentGlyph from './ComponentGlyph'
 
 const statusPriority: Record<string, number> = {
   correct: 3,
@@ -18,36 +21,347 @@ const statusPriority: Record<string, number> = {
 
 function RadicalBank({
   statuses = {},
+  guesses = [],
+  answerPool = [],
+  onSelectKanji,
 }: {
   statuses?: Record<string, MatchStatus>
+  guesses?: string[]
+  answerPool?: string[]
+  onSelectKanji?: (kanji: string) => void
 }) {
-  console.log('BANK RECEIVED:', statuses)
-  const sortedComponents = Array.from(
-    new Set([...components, ...Object.keys(statuses)])
-  ).sort((a, b) =>
-    (statusPriority[statuses[b]] ?? 0) -
-    (statusPriority[statuses[a]] ?? 0)
-  )
+  const [query, setQuery] = useState('')
+  const [strokeFilter, setStrokeFilter] = useState(0)
+
+  const [autoFilter, setAutoFilter] = useState(false)
+
+  const [jlptFilter, setJlptFilter] = useState(false)
+
+  const [manualSelected, setSelectedComponents] =
+    useState<string[]>([])
+
+  const [manualExcluded, setExcludedComponents] =
+    useState<string[]>([])
+
+  const selectedComponents = autoFilter
+    ? Object.keys(statuses).filter(character =>
+        statuses[character] === 'correct' ||
+        statuses[character] === 'misplaced'
+      )
+    : manualSelected
+
+  const excludedComponents = autoFilter
+    ? Object.keys(statuses).filter(character =>
+        statuses[character] === 'absent'
+      )
+    : manualExcluded
+
+  const hasFilters =
+    autoFilter ||
+    jlptFilter ||
+    selectedComponents.length > 0 ||
+    excludedComponents.length > 0
+
+  const matchingKanji = useMemo(() => {
+    const candidates =
+      selectedComponents.length === 0 &&
+      excludedComponents.length === 0
+        ? hasFilters ? allJoyoKanji : []
+        : findKanjiByComponents(
+            selectedComponents,
+            excludedComponents
+          )
+
+    const pool = new Set(answerPool)
+
+    return candidates.filter(kanji =>
+      (!jlptFilter || pool.has(kanji)) &&
+      (!autoFilter || !guesses.includes(kanji))
+    )
+  }, [
+    selectedComponents,
+    excludedComponents,
+    autoFilter,
+    jlptFilter,
+    guesses,
+    answerPool,
+    hasFilters,
+  ])
+
+  const compatibleComponents = useMemo(() => {
+    const components = getCompatibleComponents(
+      selectedComponents,
+      excludedComponents
+    )
+
+    if (!autoFilter && !jlptFilter) return components
+
+    const remaining = new Set(matchingKanji)
+
+    return components.filter(character =>
+      getComponentCandidates(character).some(
+        kanji => remaining.has(kanji)
+      )
+    )
+  }, [
+    selectedComponents,
+    excludedComponents,
+    autoFilter,
+    jlptFilter,
+    hasFilters,
+    matchingKanji,
+  ])
+
+
+  function toggleComponent(character: string) {
+    if (autoFilter) return
+    setSelectedComponents(previous =>
+      previous.includes(character)
+        ? previous.filter(c => c !== character)
+        : [...previous, character]
+    )
+
+    setQuery('')
+    setStrokeFilter(0)
+  }
+
+  function toggleExcludedComponent(character: string) {
+    if (autoFilter) return
+    setExcludedComponents(previous =>
+      previous.includes(character)
+        ? previous.filter(c => c !== character)
+        : [...previous, character]
+    )
+
+    setQuery('')
+    setStrokeFilter(0)
+  }
+
+  function switchComponent(character: string) {
+    toggleComponent(character)
+    toggleExcludedComponent(character)
+  }
+
+  const sortedComponents = compatibleComponents
+    .filter(character => {
+      const info = getComponentInfo(character)
+
+      const matchesStroke =
+        strokeFilter === 0 ||
+        (strokeFilter === 9
+          ? (info.strokes ?? 0) >= 9
+          : info.strokes === strokeFilter)
+
+      return (
+        matchesStroke &&
+        matchesComponent(character, query)
+      )
+    })
+    .sort((a, b) => {
+      const priority =
+        (statusPriority[statuses[b]] ?? 0) -
+        (statusPriority[statuses[a]] ?? 0)
+
+      if (priority !== 0) return priority
+
+      return (
+        getComponentFrequency(b) -
+        getComponentFrequency(a)
+      )
+    })
+
+  function getTooltip(character: string) {
+    const info = getComponentInfo(character)
+
+    return [
+      character,
+      info.names.join('・') ||
+        info.readings.join('・'),
+      info.meanings.join(' · '),
+      info.strokes !== null
+        ? `${info.strokes} strokes`
+        : '',
+      `${info.frequency} kanji`,
+    ].filter(Boolean).join('\n')
+  }
+
+  function renderComponent(component: string) {
+    return (
+      <button
+        key={component}
+        aria-label={`Select ${component}`}
+        title={getTooltip(component)}
+        className={[
+          'radical-key',
+          statuses[component] ?? '',
+        ].join(' ')}
+        onClick={() => toggleComponent(component)}
+        onContextMenu={event => {
+          event.preventDefault()
+          toggleExcludedComponent(component)
+        }}
+      >
+        <ComponentGlyph character={component} />
+      </button>
+    )
+  }
 
   return (
     <div className="radical-bank">
       <div className="radical-bank-header">
         <h3>Component Bank</h3>
-        <span>{sortedComponents.length} components</span>
       </div>
 
-      <div className="radical-bank-grid">
-        {sortedComponents.map((component) => (
-          <div
-            className={`radical-key ${statuses[component] ?? ''}`}
-            key={component}
-          >
-            {component}
+      <div className="radical-bank-layout">
+        <div className="radical-bank-controls">
+          <input
+            className="radical-search"
+            placeholder="Search component, meaning, reading..."
+            value={query}
+            onChange={event => setQuery(event.target.value)}
+          />
+
+          <div className="radical-section-label radical-filter-header">
+            <span>Stroke count</span>
+            <span>{sortedComponents.length} components</span>
           </div>
-        ))}
+
+          <div className="radical-stroke-filters">
+            {Array.from({ length: 10 }, (_, i) => i).map(count => (
+              <button
+                key={count}
+                className={strokeFilter === count ? 'active' : ''}
+                onClick={() => setStrokeFilter(count)}
+              >
+                {count === 0 ? 'All' : count === 9 ? '9+' : count}
+              </button>
+            ))}
+          </div>
+
+          <div className="radical-bank-grid expanded">
+            {sortedComponents.map(renderComponent)}
+          </div>
+
+          {sortedComponents.length === 0 && (
+            <div className="radical-empty">
+              No matching components
+            </div>
+          )}
+        </div>
+
+        <div className="radical-lookup">
+          <div className="radical-filter-header">
+            <span>Selected components</span>
+              <button
+                className={`radical-auto-filter ${autoFilter ? 'active' : ''}`}
+                onClick={() => setAutoFilter(previous => !previous)}
+                aria-pressed={autoFilter}
+              >
+                Auto-filter — {autoFilter ? 'ON' : 'OFF'}
+              </button>
+
+              <button
+                className={`radical-auto-filter ${jlptFilter ? 'active' : ''}`}
+                onClick={() => setJlptFilter(previous => !previous)}
+                aria-pressed={jlptFilter}
+              >
+                JLPT filter — {jlptFilter ? 'ON' : 'OFF'}
+              </button>
+
+            <button
+              className="radical-clear-selection"
+              disabled={!hasFilters || autoFilter}
+              onClick={() => {
+                setSelectedComponents([])
+                setExcludedComponents([])
+                setQuery('')
+                setStrokeFilter(0)
+              }}
+            >
+              Clear all
+            </button>
+          </div>
+
+          {hasFilters ? (
+            <>
+              <div className="radical-selected-components">
+                {selectedComponents.map(character => (
+                  <button
+                    key={character}
+                    title={getTooltip(character)}
+                    className="radical-selected-chip"
+                    onClick={() => switchComponent(character)}
+                    disabled={autoFilter}
+                  >
+                    <ComponentGlyph character={character} />
+                    {!autoFilter && (
+                      <span
+                        onClick={event => {
+                          event.stopPropagation()
+                          toggleComponent(character)
+                        }}
+                      >
+                        ×
+                      </span>
+                    )}
+                  </button>
+                ))}
+
+                {excludedComponents.map(character => (
+                  <button
+                    key={character}
+                    title={getTooltip(character)}
+                    className="radical-selected-chip excluded"
+                    onClick={() => switchComponent(character)}
+                  >
+                    <ComponentGlyph character={character} />
+                    {!autoFilter && (
+                      <span
+                        onClick={event => {
+                          event.stopPropagation()
+                          toggleExcludedComponent(character)
+                        }}
+                      >
+                        ×
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+
+              <div className="radical-section-label">
+                Matching kanji - {matchingKanji.length}
+              </div>
+
+              <div className="radical-example-grid">
+                {matchingKanji.map(kanji => (
+                  <button
+                    key={kanji}
+                    className="radical-kanji-button"
+                    onClick={() => onSelectKanji?.(kanji)}
+                    disabled={!onSelectKanji}
+                  >
+                    {kanji}
+                  </button>
+                ))}
+              </div>
+
+              {matchingKanji.length === 0 && (
+                <div className="radical-empty">
+                  No matching kanji
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="radical-lookup-placeholder">
+              Select components to find matching kanji
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )
+
 }
 
 export default RadicalBank

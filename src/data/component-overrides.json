@@ -1,0 +1,23 @@
+{
+  "splitInstances": {
+    "kvg:06b4c-g4": "1",
+    "kvg:06b4c-g7": "1",
+    "kvg:06b4c-g10": "2",
+    "kvg:06b4c-g13": "2",
+    "kvg:07b8b-g6": "1",
+    "kvg:07b8b-g8": "1",
+    "kvg:07b8b-g11": "2",
+    "kvg:07b8b-g13": "2"
+  },
+  "additionalStrokes": {
+    "kvg:08fb2-g2": ["kvg:08fb2-s6"],
+    "kvg:06fc3-g4": ["kvg:06fc3-s9"],
+    "kvg:05178-g2": ["kvg:05178-s5"],
+    "kvg:08c4a-g2": ["kvg:08c4a-s5"],
+    "kvg:0906d-g4": ["kvg:0906d-s7"],
+    "kvg:06b04-g9": ["kvg:06b04-s16"],
+    "kvg:069fd-g5": ["kvg:069fd-s11"],
+    "kvg:066f9-g3": ["kvg:066f9-s7"],
+    "kvg:08276-g3": ["kvg:08276-s5"]
+  }
+}

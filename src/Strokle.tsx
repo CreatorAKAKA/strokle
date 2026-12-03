@@ -220,14 +220,21 @@ function Strokle() {
         return updated
       })
 
-      setGuessColors((previous) => ({
+      const strokeColors: Record<string, MatchStatus> = {}
+
+      for (const match of matches) {
+        if (match.status === 'absent') continue
+
+        for (const strokeId of match.strokeIds) {
+          if (!strokeColors[strokeId]) {
+            strokeColors[strokeId] = match.status
+          }
+        }
+      }
+
+      setGuessColors(previous => ({
         ...previous,
-        [guess]: Object.fromEntries(
-          matches.filter((match) => match.status !== 'absent').map((match) => [
-            match.id,
-            match.status,
-          ])
-        ),
+        [guess]: strokeColors,
       }))
 
       setGuesses((previous) => [...previous, guess])
@@ -398,6 +405,9 @@ function Strokle() {
           {won
             ? `正解！ Solved in ${guesses.length}/9`
             : `The answer was ${target}`}
+          <div className="strokle-hints-used">
+            Hints used: {revealedHints.length}/{hintCount}
+          </div>
         </h2>
       )}
       </div>
@@ -572,7 +582,19 @@ function Strokle() {
         </div>
       )}
 
-      <RadicalBank statuses={componentStatuses} />
+      <RadicalBank
+        statuses={componentStatuses}
+        guesses={guesses}
+        answerPool={getAnswerPool(difficulty)}
+        onSelectKanji={
+          finished || isMatching
+            ? undefined
+            : kanji => {
+                setInput(kanji)
+                setError('')
+              }
+        }
+      />
     </div>
   )
 }

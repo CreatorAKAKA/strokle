@@ -1,3 +1,5 @@
+import componentOverrides from './data/component-overrides.json'
+
 const svgFiles = import.meta.glob<string>(
   './data/kanji/*.svg',
   {
@@ -7,6 +9,12 @@ const svgFiles = import.meta.glob<string>(
 )
 
 const namespace = 'http://kanjivg.tagaini.net'
+
+const splitInstanceOverrides: Record<string, string> =
+  componentOverrides.splitInstances
+
+const componentStrokeOverrides: Record<string, string[]> =
+  componentOverrides.additionalStrokes
 
 export type VGComponent = {
   id: string
@@ -54,29 +62,94 @@ export async function getVGComponents(
   document.body.appendChild(svg)
 
   try {
-    return Array.from(svg.querySelectorAll('g'))
-      .filter((group) =>
+    const groups = Array.from(svg.querySelectorAll('g'))
+      .filter(group =>
         group.getAttributeNS(namespace, 'element')
       )
-      .map((group) => {
-        const bounds = group.getBBox()
 
-        return {
-          id: group.getAttribute('id') ?? '',
-          character:
-            group.getAttributeNS(namespace, 'element') ?? '',
-          strokeIds: Array.from(group.querySelectorAll('path'))
-            .map((path) => path.getAttribute('id') ?? ''),
-          bounds: {
-            x: bounds.x,
-            y: bounds.y,
-            width: bounds.width,
-            height: bounds.height,
-          },
+    const mergedGroups = new Map<string, SVGGElement[]>()
+
+    for (const group of groups) {
+      const character =
+        group.getAttributeNS(namespace, 'element') ?? ''
+
+      const id = group.getAttribute('id') ?? ''
+      const part = group.getAttributeNS(namespace, 'part')
+      const number =
+        group.getAttributeNS(namespace, 'number') ?? ''
+
+      if (!id || !character) continue
+
+      const instance =
+        splitInstanceOverrides[id] ?? number
+
+      const key = part
+        ? `split:${character}:${instance}`
+        : id
+
+      const existing = mergedGroups.get(key) ?? []
+
+      existing.push(group)
+      mergedGroups.set(key, existing)
+    }
+
+    return Array.from(mergedGroups.values()).map(parts => {
+      const first = parts[0]
+
+      const strokeIds = new Set<string>()
+
+      let minX = Infinity
+      let minY = Infinity
+      let maxX = -Infinity
+      let maxY = -Infinity
+
+      for (const part of parts) {
+        const bounds = part.getBBox()
+
+        minX = Math.min(minX, bounds.x)
+        minY = Math.min(minY, bounds.y)
+        maxX = Math.max(maxX, bounds.x + bounds.width)
+        maxY = Math.max(maxY, bounds.y + bounds.height)
+
+        for (const path of part.querySelectorAll('path')) {
+          const id = path.getAttribute('id')
+
+          if (id) strokeIds.add(id)
         }
-      })
-      .filter((group) => group.id && group.character)
+      }
+      const componentId = first.getAttribute('id') ?? ''
+
+      for (const strokeId of
+        componentStrokeOverrides[componentId] ?? []) {
+
+        const path = svg.getElementById(strokeId)
+
+        if (!(path instanceof SVGPathElement)) continue
+
+        strokeIds.add(strokeId)
+
+        const bounds = path.getBBox()
+
+        minX = Math.min(minX, bounds.x)
+        minY = Math.min(minY, bounds.y)
+        maxX = Math.max(maxX, bounds.x + bounds.width)
+        maxY = Math.max(maxY, bounds.y + bounds.height)
+      }
+      return {
+        id: first.getAttribute('id') ?? '',
+        character:
+          first.getAttributeNS(namespace, 'element') ?? '',
+        strokeIds: Array.from(strokeIds),
+        bounds: {
+          x: minX,
+          y: minY,
+          width: maxX - minX,
+          height: maxY - minY,
+        },
+      }
+    })
   } finally {
     svg.remove()
   }
 }
+

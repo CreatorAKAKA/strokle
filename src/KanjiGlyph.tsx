@@ -93,9 +93,12 @@ function KanjiGlyph({
       {paths.map((path, index) => {
         let parent = path.parentElement
 
-        let status: GlyphStatus = 'absent'
+        const strokeId = path.getAttribute('id') ?? ''
+        const directStatus = groupColors[strokeId]
 
-        while (parent) {
+        let status: GlyphStatus = directStatus ?? 'absent'
+
+        while (parent && !directStatus) {
           const groupId = parent.getAttribute('id')
           if (groupId && groupColors[groupId]) {
             status = groupColors[groupId]

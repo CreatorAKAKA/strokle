@@ -1,5 +1,5 @@
 .strokle-page {
-  max-width: 700px;
+  max-width: 1200px;
   margin: 40px auto;
   padding: 24px;
   text-align: center;
@@ -462,11 +462,12 @@
 
 .strokle-game-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: 396px 396px;
+    justify-content: center;
     align-items: start;
-    gap: 80px;
+    gap: 40px;
     width: 100%;
-    max-width: 1250px;
+    max-width: 700px;
     margin: 0 auto;
 }
 
@@ -603,4 +604,37 @@
   opacity: 1;
   visibility: visible;
   transform: translate(-50%, 0);
+}
+
+.radical-kanji-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 34px;
+  padding: 0;
+  background: #241e28;
+  border: 1px solid #5a4556;
+  border-radius: 5px;
+  color: #f7eaf2;
+  font-size: 20px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.radical-kanji-button:hover:not(:disabled) {
+  background: #594052;
+  border-color: #f9a8d4;
+  color: #f9a8d4;
+}
+
+.radical-kanji-button:disabled {
+  cursor: default;
+}
+
+.strokle-hints-used {
+  font-size: 14px;
+  font-weight: 400;
+  color: #b9a9b9;
+  margin-top: 6px;
 }
