@@ -74,7 +74,23 @@ function Strokle() {
     initialGame?.revealedHints ?? []
   )
 
-  const hintThresholds = [2, 4, 6, 8]
+  const [autoFilter, setAutoFilter] = useState(
+    initialGame?.autoFilter ?? false
+  )
+
+  const [jlptFilter, setJlptFilter] = useState(
+    initialGame?.jlptFilter ?? false
+  )
+
+  const [autoFilterUsed, setAutoFilterUsed] = useState(
+    initialGame?.autoFilterUsed ?? false
+  )
+
+  const [jlptFilterUsed, setJlptFilterUsed] = useState(
+    initialGame?.jlptFilterUsed ?? false
+  )
+
+  const maxHints = 4
 
   const [showStats, setShowStats] = useState(false)
   const matchingRef = useRef(false)
@@ -94,6 +110,8 @@ function Strokle() {
       guesses: guesses.length - (hasSutegoma ? 1 : 0),
       guessedKanji: guesses.slice(hasSutegoma ? 1 : 0),
       hintsUsed: revealedHints.length,
+      autoFilterUsed,
+      jlptFilterUsed,
       completedAt: Date.now(),
     })
   }, [
@@ -105,6 +123,8 @@ function Strokle() {
     guesses,
     hasSutegoma,
     revealedHints.length,
+    autoFilterUsed,
+    jlptFilterUsed,
   ])
 
   const targetHints = (
@@ -128,13 +148,12 @@ function Strokle() {
   )[target]
 
   const hintCount = Math.min(
-    hintThresholds.length,
+    maxHints,
     vocabularyHint.length
   )
 
   const nextHint = revealedHints.length
   const allHintsRevealed = nextHint >= hintCount
-  const remaining = (hintThresholds[nextHint] ?? 0) - guesses.length
 
   const [componentStatuses, setComponentStatuses] =
     useState<Record<string, MatchStatus>>(
@@ -152,6 +171,10 @@ function Strokle() {
       guessColors,
       componentStatuses,
       revealedHints,
+      autoFilter,
+      jlptFilter,
+      autoFilterUsed,
+      jlptFilterUsed,
     })
 
     saveLastDifficulty(difficulty)
@@ -164,6 +187,10 @@ function Strokle() {
     guessColors,
     componentStatuses,
     revealedHints,
+    autoFilter,
+    jlptFilter,
+    autoFilterUsed,
+    jlptFilterUsed,
   ])
   
   async function submitGuess(
@@ -271,6 +298,10 @@ function Strokle() {
     setGuessColors(saved?.guessColors ?? {})
     setComponentStatuses(saved?.componentStatuses ?? {})
     setRevealedHints(saved?.revealedHints ?? [])
+    setAutoFilter(saved?.autoFilter ?? false)
+    setJlptFilter(saved?.jlptFilter ?? false)
+    setAutoFilterUsed(saved?.autoFilterUsed ?? false)
+    setJlptFilterUsed(saved?.jlptFilterUsed ?? false)
 
     setInput('')
     setError('')
@@ -302,6 +333,8 @@ function Strokle() {
     setInput('')
     setError('')
     setRevealedHints([])
+    setAutoFilterUsed(autoFilter)
+    setJlptFilterUsed(jlptFilter)
 
     if (inheritGuess && previousAnswer !== nextTarget) {
       await submitGuess(previousAnswer, nextTarget)
@@ -421,7 +454,7 @@ function Strokle() {
         {!finished && (
           <div className="strokle-hint-buttons">
             <button
-              disabled={allHintsRevealed || remaining > 0}
+              disabled={allHintsRevealed}
               onClick={() =>
                 setRevealedHints(previous => [...previous, nextHint])
               }
@@ -437,11 +470,7 @@ function Strokle() {
               </span>
 
               <small>
-                {allHintsRevealed
-                  ? ''
-                  : remaining > 0
-                    ? `${remaining} guesses left`
-                    : 'Unlock hint'}
+                {!allHintsRevealed && 'Reveal hint'}
               </small>
             </button>
           </div>
@@ -583,6 +612,19 @@ function Strokle() {
       )}
 
       <RadicalBank
+        autoFilter={autoFilter}
+        jlptFilter={jlptFilter}
+        finished={finished}
+        onAutoFilterChange={enabled => {
+          if (finished) return
+          setAutoFilter(enabled)
+          if (enabled) setAutoFilterUsed(true)
+        }}
+        onJlptFilterChange={enabled => {
+          if (finished) return
+          setJlptFilter(enabled)
+          if (enabled) setJlptFilterUsed(true)
+        }}
         statuses={componentStatuses}
         guesses={guesses}
         answerPool={getAnswerPool(difficulty)}
@@ -594,6 +636,8 @@ function Strokle() {
                 setError('')
               }
         }
+        autoFilterUsed={autoFilterUsed}
+        jlptFilterUsed={jlptFilterUsed}
       />
     </div>
   )

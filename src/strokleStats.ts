@@ -9,6 +9,8 @@ export type GameRecord = {
   guesses: number
   guessedKanji?: string[]
   hintsUsed: number
+  autoFilterUsed?: boolean
+  jlptFilterUsed?: boolean
   completedAt: number
 }
 
@@ -38,6 +40,12 @@ export function recordGame(game: GameRecord) {
   )
 }
 
+export function getGameAssists(game: GameRecord) {
+  return game.hintsUsed
+    + Number(game.autoFilterUsed ?? false)
+    + Number(game.jlptFilterUsed ?? false)
+}
+
 export function getStats(difficulty?: Difficulty) {
   const history = getGameHistory()
     .filter(game =>
@@ -50,14 +58,14 @@ export function getStats(difficulty?: Difficulty) {
   const wins = history.filter(game => game.won)
   const losses = played - wins.length
   const assists = history.reduce(
-    (sum, game) => sum + game.hintsUsed,
+    (sum, game) => sum + getGameAssists(game),
     0
   )
 
   const kdRatio = wins.length / Math.max(losses, 1)
 
   const soloWins = wins.filter(
-    game => game.hintsUsed === 0
+    game => getGameAssists(game) === 0
   ).length
 
   const winRate = played

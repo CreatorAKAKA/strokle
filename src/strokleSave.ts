@@ -9,6 +9,10 @@ export type SavedGame = {
   guessColors: Record<string, Record<string, MatchStatus>>
   componentStatuses: Record<string, MatchStatus>
   revealedHints: number[]
+  autoFilter?: boolean
+  jlptFilter?: boolean
+  autoFilterUsed?: boolean
+  jlptFilterUsed?: boolean
 }
 
 const GAME_KEY = 'strokle-saved-games'

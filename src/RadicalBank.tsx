@@ -24,18 +24,28 @@ function RadicalBank({
   guesses = [],
   answerPool = [],
   onSelectKanji,
+  autoFilter,
+  jlptFilter,
+  onAutoFilterChange,
+  onJlptFilterChange,
+  finished,
+  autoFilterUsed,
+  jlptFilterUsed,
 }: {
   statuses?: Record<string, MatchStatus>
   guesses?: string[]
   answerPool?: string[]
   onSelectKanji?: (kanji: string) => void
+  autoFilter: boolean
+  jlptFilter: boolean
+  onAutoFilterChange: (enabled: boolean) => void
+  onJlptFilterChange: (enabled: boolean) => void
+  finished: boolean
+  autoFilterUsed: boolean
+  jlptFilterUsed: boolean
 }) {
   const [query, setQuery] = useState('')
   const [strokeFilter, setStrokeFilter] = useState(0)
-
-  const [autoFilter, setAutoFilter] = useState(false)
-
-  const [jlptFilter, setJlptFilter] = useState(false)
 
   const [manualSelected, setSelectedComponents] =
     useState<string[]>([])
@@ -252,21 +262,6 @@ function RadicalBank({
         <div className="radical-lookup">
           <div className="radical-filter-header">
             <span>Selected components</span>
-              <button
-                className={`radical-auto-filter ${autoFilter ? 'active' : ''}`}
-                onClick={() => setAutoFilter(previous => !previous)}
-                aria-pressed={autoFilter}
-              >
-                Auto-filter — {autoFilter ? 'ON' : 'OFF'}
-              </button>
-
-              <button
-                className={`radical-auto-filter ${jlptFilter ? 'active' : ''}`}
-                onClick={() => setJlptFilter(previous => !previous)}
-                aria-pressed={jlptFilter}
-              >
-                JLPT filter — {jlptFilter ? 'ON' : 'OFF'}
-              </button>
 
             <button
               className="radical-clear-selection"
@@ -279,6 +274,34 @@ function RadicalBank({
               }}
             >
               Clear all
+            </button>
+          </div>
+
+          <div className="radical-filter-toggles">
+            <button
+              className={`radical-switch ${autoFilter ? 'active' : ''}`}
+              onClick={() => onAutoFilterChange(!autoFilter)}
+              aria-pressed={autoFilter}
+              disabled={finished}
+            >
+              <span>Auto-filter</span>
+              <span className={`radical-assist-label ${autoFilterUsed ? 'used' : ''}`}>
+                {autoFilterUsed ? '✓ Used' : '+1 A'}
+              </span>
+              <span className="radical-switch-track" />
+            </button>
+
+            <button
+              className={`radical-switch ${jlptFilter ? 'active' : ''}`}
+              onClick={() => onJlptFilterChange(!jlptFilter)}
+              aria-pressed={jlptFilter}
+              disabled={finished}
+            >
+              <span>JLPT filter</span>
+              <span className={`radical-assist-label ${jlptFilterUsed ? 'used' : ''}`}>
+                {jlptFilterUsed ? '✓ Used' : '+1 A'}
+              </span>
+              <span className="radical-switch-track" />
             </button>
           </div>
 
