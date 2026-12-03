@@ -638,3 +638,44 @@
   color: #b9a9b9;
   margin-top: 6px;
 }
+
+.strokle-assists-earned {
+  margin-top: 6px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #e9c78d;
+}
+
+.strokle-assists-earned.blind {
+  color: #86cba0;
+}
+
+.strokle-shields {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.strokle-shields svg {
+  color: #716876;
+  fill: transparent;
+  transition: color 0.2s, fill 0.2s;
+}
+
+.strokle-shields svg.filled {
+  color: #86cba0;
+  fill: none;
+}
+
+.strokle-shield-result {
+  margin-top: 6px;
+  color: #86cba0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.strokle-shield-result:empty {
+  display: none;
+}

@@ -295,7 +295,7 @@ function RadicalBank({
             >
               <span>JLPT filter</span>
               <span className={`radical-assist-label ${jlptFilterUsed ? 'used' : ''}`}>
-                {jlptFilterUsed ? '✓ Used' : '+1 A'}
+                {jlptFilterUsed ? '✓ Used' : '+2 A'}
               </span>
               <span className="radical-switch-track" />
             </button>

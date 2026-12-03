@@ -1,5 +1,11 @@
-import { useState, useEffect, useRef } from 'react'
-import { recordGame } from './strokleStats'
+import { useState, useEffect, useRef, useMemo } from 'react'
+import {
+  recordGame,
+  getGameAssists,
+  getStats,
+  getGameShieldResult,
+  MAX_STREAK_SHIELDS,
+} from './strokleStats'
 import './Strokle.css'
 import { kanjiData } from './kanjiData'
 import KanjiGlyph from './KanjiGlyph'
@@ -91,6 +97,7 @@ function Strokle() {
   )
 
   const maxHints = 4
+  const [historyVersion, setHistoryVersion] = useState(0)
 
   const [showStats, setShowStats] = useState(false)
   const matchingRef = useRef(false)
@@ -99,6 +106,20 @@ function Strokle() {
   const won = guesses.includes(target)
   const lost = guesses.length >= 9 && !won
   const finished = won || lost
+  const assists = getGameAssists({
+    hintsUsed: revealedHints.length,
+    autoFilterUsed,
+    jlptFilterUsed,
+  })
+  const { streakShields } = useMemo(
+    () => getStats(difficulty),
+    [difficulty, historyVersion]
+  )
+
+  const shieldResult = useMemo(
+    () => finished ? getGameShieldResult(gameId) : null,
+    [finished, gameId, historyVersion]
+  )
   useEffect(() => {
     if (!finished) return
 
@@ -114,6 +135,7 @@ function Strokle() {
       jlptFilterUsed,
       completedAt: Date.now(),
     })
+    setHistoryVersion(version => version + 1)
   }, [
     finished,
     gameId,
@@ -406,6 +428,40 @@ function Strokle() {
           </button>
         ))}
       </div>
+      <div
+        className="strokle-shields"
+        title={`${streakShields}${MAX_STREAK_SHIELDS} streak shields. Earn shields through blind solves.`}
+        aria-label={`${streakShields} of ${MAX_STREAK_SHIELDS} streak shields`}
+      >
+        {Array.from({ length: MAX_STREAK_SHIELDS }, (_, index) => (
+          <svg
+            key={index}
+            className={index < streakShields ? 'filled' : ''}
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+          >
+            <path
+              d="M12 22s8-3.5 8-10V6l-8-4-8 4v6c0 6.5 8 10 8 10Z"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.3"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            {index < streakShields && (
+              <path
+                d="m9 12 2 2 4-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            )}
+          </svg>
+        ))}
+      </div>
       <div className={`strokle-game-layout ${finished ? 'finished' : ''}`}>
         <div className="strokle-board-section">
       <div className="strokle-board">
@@ -440,6 +496,18 @@ function Strokle() {
             : `The answer was ${target}`}
           <div className="strokle-hints-used">
             Hints used: {revealedHints.length}/{hintCount}
+            <div className={`strokle-assists-earned ${won && assists === 0 ? 'blind' : ''}`}>
+              {shieldResult && (
+                <div className="strokle-shield-result">
+                  {shieldResult.earned && '+1 Streak Shield'}
+                  {shieldResult.consumed && 'Streak Protected · −1 Shield'}
+                  {shieldResult.full && 'Streak Shields Full'}
+                </div>
+              )}
+              {won && assists === 0
+                ? 'Blind solve · 0 A'
+                : `+${assists} A`}
+            </div>
           </div>
         </h2>
       )}

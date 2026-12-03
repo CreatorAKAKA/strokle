@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { getStats } from './strokleStats'
+import { getStats, MAX_STREAK_SHIELDS } from './strokleStats'
 import type { Difficulty } from './strokleStats'
 import './StatsPanel.css'
 
@@ -33,19 +33,20 @@ export default function StatsPanel() {
       'Average guesses per successful solve, excluding 捨て駒.'],
 
     ['Current streak', stats.currentStreak,
-      'Current number of consecutive wins.'],
+      'Current win streak. Protected losses do not reset it.'],
 
     ['Best streak', stats.bestStreak,
-      'Highest number of consecutive wins achieved.'],
+      'Highest win streak achieved, including streak protection.'],
 
     ['Blind solves', stats.soloWins,
-      'Games won without using any hints.'],
+      'Games won without any assists. Each earns one streak shield.'],
+
+    ['Streak shields',
+      `${stats.streakShields}/${MAX_STREAK_SHIELDS * (filter === 'Overall' ? filters.length - 1 : 1)}`,
+      'Earn one shield per blind solve, up to three per difficulty. Losing consumes a shield instead of resetting your streak.'],
 
     ['Unique kanji used', stats.uniqueKanjiUsed,
       'Number of distinct kanji manually guessed in completed games, excluding 捨て駒.'],
-
-    ['Unique kanji solved', stats.uniqueKanjiSolved,
-      'Number of distinct target kanji successfully solved.'],
   ]
 
   return (
@@ -92,7 +93,7 @@ export default function StatsPanel() {
         <div
           className="stats-assists stats-tooltip"
           tabIndex={0}
-          data-tooltip="Total individual hints used across completed games."
+          data-tooltip="Total assists across completed games. Vocabulary hints: +1 A each. Auto-filter: +1 A. JLPT filter: +2 A. Manual filtering is free."
           aria-label={`${stats.assists} assists: Hints used.`}
         >
           <strong>{stats.assists}</strong>
