@@ -28,7 +28,6 @@ function RadicalBank({
   jlptFilter,
   onAutoFilterChange,
   onJlptFilterChange,
-  finished,
   autoFilterUsed,
   jlptFilterUsed,
 }: {
@@ -40,7 +39,6 @@ function RadicalBank({
   jlptFilter: boolean
   onAutoFilterChange: (enabled: boolean) => void
   onJlptFilterChange: (enabled: boolean) => void
-  finished: boolean
   autoFilterUsed: boolean
   jlptFilterUsed: boolean
 }) {
@@ -282,7 +280,6 @@ function RadicalBank({
               className={`radical-switch ${autoFilter ? 'active' : ''}`}
               onClick={() => onAutoFilterChange(!autoFilter)}
               aria-pressed={autoFilter}
-              disabled={finished}
             >
               <span>Auto-filter</span>
               <span className={`radical-assist-label ${autoFilterUsed ? 'used' : ''}`}>
@@ -295,7 +292,6 @@ function RadicalBank({
               className={`radical-switch ${jlptFilter ? 'active' : ''}`}
               onClick={() => onJlptFilterChange(!jlptFilter)}
               aria-pressed={jlptFilter}
-              disabled={finished}
             >
               <span>JLPT filter</span>
               <span className={`radical-assist-label ${jlptFilterUsed ? 'used' : ''}`}>

@@ -614,16 +614,13 @@ function Strokle() {
       <RadicalBank
         autoFilter={autoFilter}
         jlptFilter={jlptFilter}
-        finished={finished}
         onAutoFilterChange={enabled => {
-          if (finished) return
           setAutoFilter(enabled)
-          if (enabled) setAutoFilterUsed(true)
+          if (enabled && !finished) setAutoFilterUsed(true)
         }}
         onJlptFilterChange={enabled => {
-          if (finished) return
           setJlptFilter(enabled)
-          if (enabled) setJlptFilterUsed(true)
+          if (enabled && !finished) setJlptFilterUsed(true)
         }}
         statuses={componentStatuses}
         guesses={guesses}
