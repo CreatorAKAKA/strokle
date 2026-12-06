@@ -1,5 +1,11 @@
 import { useState } from 'react'
-import { getStats, MAX_STREAK_SHIELDS } from './strokleStats'
+import {
+  getStats,
+  getGameHistory,
+  getGameAssists,
+  MAX_STREAK_SHIELDS,
+} from './strokleStats'
+import StrokleBoard from './StrokleBoard'
 import type { Difficulty } from './strokleStats'
 import './StatsPanel.css'
 
@@ -18,6 +24,12 @@ export default function StatsPanel() {
   )
 
   const maxCount = Math.max(1, ...stats.distribution)
+  const recentGames = getGameHistory()
+    .filter(game =>
+      filter === 'Overall' || game.difficulty === filter
+    )
+    .sort((a, b) => b.completedAt - a.completedAt)
+    .slice(0, 5)
 
   const metrics = [
     ['Games played', stats.played,
@@ -93,7 +105,7 @@ export default function StatsPanel() {
         <div
           className="stats-assists stats-tooltip"
           tabIndex={0}
-          data-tooltip="Total assists across completed games. Vocabulary hints: +1 A each. Auto-filter: +1 A. JLPT filter: +2 A. Manual filtering is free."
+          data-tooltip="Total assists across completed games. Vocabulary hints: +0.5 A each. Auto-filter: +1 A. JLPT filter: +2 A. Manual filtering is free."
           aria-label={`${stats.assists} assists: Hints used.`}
         >
           <strong>{stats.assists}</strong>
@@ -143,6 +155,50 @@ export default function StatsPanel() {
           </div>
         ))}
       </div>
+
+      <h3>Recent Games</h3>
+
+      <div className="stats-recent-games">
+        {recentGames.map(game => (
+          <div
+            className="stats-recent-game"
+            key={game.id}
+          >
+            <div className="stats-recent-difficulty">
+              {game.difficulty}
+            </div>
+
+            {game.boardSnapshot ? (
+              <StrokleBoard
+                guesses={game.boardSnapshot.guesses}
+                guessColors={game.boardSnapshot.guessColors}
+                hasSutegoma={game.boardSnapshot.hasSutegoma}
+                mini
+              />
+            ) : (
+              <div className="stats-recent-unavailable">
+                {game.target}
+              </div>
+            )}
+
+            <div className={
+              `stats-recent-result ${game.won ? 'won' : 'lost'}`
+            }>
+              {game.won ? 'WIN' : 'LOSS'}
+            </div>
+
+            <div className="stats-recent-kda">
+              {game.guesses}G · {getGameAssists(game)}A
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {recentGames.length === 0 && (
+        <p className="stats-recent-empty">
+          No completed games yet.
+        </p>
+      )}
     </div>
   )
 }

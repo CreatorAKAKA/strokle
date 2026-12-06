@@ -63,12 +63,15 @@ const strokeOverrides: Record<string, number> = {
 }
 
 export function getComponentInfo(character: string) {
+  const baseCharacter = character.split(':')[0]
+  const isVariant = character !== baseCharacter
+
   const entries = radicals.filter(entry =>
-    entry.character === character ||
-    entry.original_character === character
+    entry.character === baseCharacter ||
+    entry.original_character === baseCharacter
   )
 
-  const kanji = joyo[character]
+  const kanji = joyo[baseCharacter]
   const component = componentIndex[character]
 
   return {
@@ -76,6 +79,7 @@ export function getComponentInfo(character: string) {
     radicals: entries,
 
     strokes:
+      (isVariant ? component?.strokes : undefined) ??
       strokeOverrides[character] ??
       entries[0]?.strokes ??
       kanji?.strokes ??

@@ -1,5 +1,6 @@
 import type { Difficulty } from './strokleStats'
 import type { MatchStatus } from './strokleMatcher'
+import componentOverrides from './data/component-overrides.json'
 
 export type SavedGame = {
   gameId: string
@@ -9,6 +10,11 @@ export type SavedGame = {
   guessColors: Record<string, Record<string, MatchStatus>>
   componentStatuses: Record<string, MatchStatus>
   revealedHints: number[]
+  hintOrder?: number[]
+  manualSelected?: string[]
+  manualExcluded?: string[]
+  filterQuery?: string
+  strokeFilter?: number
   autoFilter?: boolean
   jlptFilter?: boolean
   autoFilterUsed?: boolean
@@ -32,7 +38,24 @@ function getSavedGames(): SavedGames {
 export function getSavedGame(
   difficulty: Difficulty
 ): SavedGame | undefined {
-  return getSavedGames()[difficulty]
+  const game = getSavedGames()[difficulty]
+
+  if (!game) return undefined
+
+  const componentStatuses = {
+    ...game.componentStatuses,
+  }
+
+  for (const character of Object.keys(
+    componentOverrides.strokeVariants
+  )) {
+    delete componentStatuses[character]
+  }
+
+  return {
+    ...game,
+    componentStatuses,
+  }
 }
 
 export function saveGame(

@@ -14,6 +14,14 @@ OVERRIDES = json.loads(
 
 SPLIT_INSTANCE_OVERRIDES = OVERRIDES["splitInstances"]
 STROKE_OVERRIDES = OVERRIDES["additionalStrokes"]
+STROKE_VARIANTS = OVERRIDES["strokeVariants"]
+
+
+def get_component_key(character, strokes):
+    if strokes in STROKE_VARIANTS.get(character, []):
+        return f"{character}:{strokes}"
+
+    return character
 
 
 def extract_components(root):
@@ -64,5 +72,11 @@ def extract_components(root):
 
             if path is not None and path.get("d"):
                 component["paths"][stroke_id] = path.get("d")
+
+    for component in merged.values():
+        component["key"] = get_component_key(
+            component["character"],
+            len(component["paths"])
+        )
 
     return list(merged.values())

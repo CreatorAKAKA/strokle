@@ -16,6 +16,18 @@ const splitInstanceOverrides: Record<string, string> =
 const componentStrokeOverrides: Record<string, string[]> =
   componentOverrides.additionalStrokes
 
+const strokeVariants: Record<string, number[]> =
+  componentOverrides.strokeVariants
+
+function getComponentKey(
+  character: string,
+  strokes: number
+): string {
+  return strokeVariants[character]?.includes(strokes)
+    ? `${character}:${strokes}`
+    : character
+}
+
 export type VGComponent = {
   id: string
   character: string
@@ -135,10 +147,12 @@ export async function getVGComponents(
         maxX = Math.max(maxX, bounds.x + bounds.width)
         maxY = Math.max(maxY, bounds.y + bounds.height)
       }
+      const character =
+        first.getAttributeNS(namespace, 'element') ?? ''
+
       return {
         id: first.getAttribute('id') ?? '',
-        character:
-          first.getAttributeNS(namespace, 'element') ?? '',
+        character: getComponentKey(character, strokeIds.size),
         strokeIds: Array.from(strokeIds),
         bounds: {
           x: minX,

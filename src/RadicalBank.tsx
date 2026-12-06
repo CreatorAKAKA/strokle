@@ -1,4 +1,5 @@
-import { useState, useMemo } from 'react'
+import { useMemo } from 'react'
+import type { Dispatch, SetStateAction } from 'react'
 import './RadicalBank.css'
 import type { MatchStatus } from './strokleMatcher'
 import {
@@ -30,6 +31,14 @@ function RadicalBank({
   onJlptFilterChange,
   autoFilterUsed,
   jlptFilterUsed,
+  manualSelected,
+  setSelectedComponents,
+  manualExcluded,
+  setExcludedComponents,
+  query,
+  setQuery,
+  strokeFilter,
+  setStrokeFilter,
 }: {
   statuses?: Record<string, MatchStatus>
   guesses?: string[]
@@ -41,15 +50,15 @@ function RadicalBank({
   onJlptFilterChange: (enabled: boolean) => void
   autoFilterUsed: boolean
   jlptFilterUsed: boolean
+  manualSelected: string[]
+  setSelectedComponents: Dispatch<SetStateAction<string[]>>
+  manualExcluded: string[]
+  setExcludedComponents: Dispatch<SetStateAction<string[]>>
+  query: string
+  setQuery: Dispatch<SetStateAction<string>>
+  strokeFilter: number
+  setStrokeFilter: Dispatch<SetStateAction<number>>
 }) {
-  const [query, setQuery] = useState('')
-  const [strokeFilter, setStrokeFilter] = useState(0)
-
-  const [manualSelected, setSelectedComponents] =
-    useState<string[]>([])
-
-  const [manualExcluded, setExcludedComponents] =
-    useState<string[]>([])
 
   const selectedComponents = autoFilter
     ? Object.keys(statuses).filter(character =>
@@ -182,7 +191,7 @@ function RadicalBank({
     const info = getComponentInfo(character)
 
     return [
-      character,
+      character.split(':')[0],
       info.names.join('・') ||
         info.readings.join('・'),
       info.meanings.join(' · '),

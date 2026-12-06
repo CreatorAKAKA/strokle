@@ -71,6 +71,47 @@ def get_normalized_form(word):
         if m.part_of_speech()[0] != "助動詞"
     )
 
+def has_ambiguous_spelling(entry, word, kanji, reading):
+    blank_index = word.index(kanji)
+
+    related_entries = jam.lookup(
+        reading,
+        lookup_chars=False,
+        lookup_ne=False
+    ).entries
+
+    for related in [entry, *related_entries]:
+        for form in related.kanji_forms:
+            alternative = form.text
+
+            if alternative == word:
+                continue
+
+            if len(alternative) != len(word):
+                continue
+
+            if (
+                alternative[:blank_index] != word[:blank_index]
+                or alternative[blank_index + 1:] != word[blank_index + 1:]
+            ):
+                continue
+
+            if any(
+                kana.text == reading
+                and not kana.nokanji
+                and (not kana.restr or alternative in kana.restr)
+                for kana in related.kana_forms
+            ):
+                return True
+
+    return False
+
+EXCLUDED_HINT_WORDS = {
+    "附属池田小事件",
+    "附屆",
+    "見附る",
+}
+
 def get_vocabulary(kanji):
     candidates = []
 
@@ -84,6 +125,8 @@ def get_vocabulary(kanji):
 
         for form in entry.kanji_forms:
             word = form.text
+            if word in EXCLUDED_HINT_WORDS:
+                continue
 
             if word.count(kanji) != 1 or len(word) < 2:
                 continue
@@ -117,6 +160,10 @@ def get_vocabulary(kanji):
                     if gloss.text not in definitions:
                         definitions.append(gloss.text)
 
+            if has_ambiguous_spelling(
+                entry, word, kanji, reading
+            ):
+                continue
             if not definitions:
                 continue
 

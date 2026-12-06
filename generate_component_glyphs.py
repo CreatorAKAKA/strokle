@@ -47,7 +47,7 @@ for character, info in components.items():
         root = ET.parse(path).getroot()
 
         for component in extract_components(root):
-            if component["character"] != character:
+            if component["key"] != character:
                 continue
 
             paths = list(component["paths"].values())

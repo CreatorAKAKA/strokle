@@ -34,8 +34,9 @@ for kanji in joyo:
         if character == kanji:
             continue
 
-        strokes = len(component["paths"])
+        character = component["key"]
 
+        strokes = len(component["paths"])
         if strokes == 0:
             continue
 

@@ -9,6 +9,7 @@ import {
 import './Strokle.css'
 import { kanjiData } from './kanjiData'
 import KanjiGlyph from './KanjiGlyph'
+import StrokleBoard from './StrokleBoard'
 import { matchVGKanji } from './strokleMatcher'
 import type { MatchStatus } from './strokleMatcher'
 import RadicalBank from './RadicalBank'
@@ -29,15 +30,32 @@ const difficulties: Difficulty[] = [
 ]
 
 function getAnswerPool(difficulty: Difficulty) {
+  const hints = strokleHints as Record<
+    string,
+    { vocabulary: unknown[] }
+  >
+
   return Object.entries(joyoData)
     .filter(([kanji, data]) =>
       Object.hasOwn(kanjiData, kanji) &&
+      hints[kanji]?.vocabulary?.length === 4 &&
       (
         difficulty === 'All' ||
         data.jlpt_new === Number(difficulty.slice(1))
       )
     )
     .map(([kanji]) => kanji)
+}
+
+function shuffleHints() {
+  const order = [0, 1, 2, 3]
+
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[order[i], order[j]] = [order[j], order[i]]
+  }
+
+  return order
 }
 
 function Strokle() {
@@ -79,6 +97,22 @@ function Strokle() {
   const [revealedHints, setRevealedHints] = useState<number[]>(
     initialGame?.revealedHints ?? []
   )
+
+  const [hintOrder, setHintOrder] = useState<number[]>(
+    () => initialGame?.hintOrder ?? shuffleHints()
+  )
+
+  const [manualSelected, setSelectedComponents] =
+    useState<string[]>(initialGame?.manualSelected ?? [])
+
+  const [manualExcluded, setExcludedComponents] =
+    useState<string[]>(initialGame?.manualExcluded ?? [])
+
+  const [filterQuery, setFilterQuery] =
+    useState(initialGame?.filterQuery ?? '')
+
+  const [strokeFilter, setStrokeFilter] =
+    useState(initialGame?.strokeFilter ?? 0)
 
   const [autoFilter, setAutoFilter] = useState(
     initialGame?.autoFilter ?? false
@@ -130,6 +164,11 @@ function Strokle() {
       won,
       guesses: guesses.length - (hasSutegoma ? 1 : 0),
       guessedKanji: guesses.slice(hasSutegoma ? 1 : 0),
+      boardSnapshot: {
+        guesses: [...guesses],
+        hasSutegoma,
+        guessColors,
+      },
       hintsUsed: revealedHints.length,
       autoFilterUsed,
       jlptFilterUsed,
@@ -144,6 +183,9 @@ function Strokle() {
     won,
     guesses,
     hasSutegoma,
+    guesses,
+    hasSutegoma,
+    guessColors,
     revealedHints.length,
     autoFilterUsed,
     jlptFilterUsed,
@@ -174,8 +216,9 @@ function Strokle() {
     vocabularyHint.length
   )
 
-  const nextHint = revealedHints.length
-  const allHintsRevealed = nextHint >= hintCount
+  const visibleHintOrder = hintOrder.filter(
+    index => index < hintCount
+  )
 
   const [componentStatuses, setComponentStatuses] =
     useState<Record<string, MatchStatus>>(
@@ -193,6 +236,11 @@ function Strokle() {
       guessColors,
       componentStatuses,
       revealedHints,
+      hintOrder,
+      manualSelected,
+      manualExcluded,
+      filterQuery,
+      strokeFilter,
       autoFilter,
       jlptFilter,
       autoFilterUsed,
@@ -209,6 +257,11 @@ function Strokle() {
     guessColors,
     componentStatuses,
     revealedHints,
+    hintOrder,
+    manualSelected,
+    manualExcluded,
+    filterQuery,
+    strokeFilter,
     autoFilter,
     jlptFilter,
     autoFilterUsed,
@@ -320,6 +373,11 @@ function Strokle() {
     setGuessColors(saved?.guessColors ?? {})
     setComponentStatuses(saved?.componentStatuses ?? {})
     setRevealedHints(saved?.revealedHints ?? [])
+    setHintOrder(saved?.hintOrder ?? shuffleHints())
+    setSelectedComponents(saved?.manualSelected ?? [])
+    setExcludedComponents(saved?.manualExcluded ?? [])
+    setFilterQuery(saved?.filterQuery ?? '')
+    setStrokeFilter(saved?.strokeFilter ?? 0)
     setAutoFilter(saved?.autoFilter ?? false)
     setJlptFilter(saved?.jlptFilter ?? false)
     setAutoFilterUsed(saved?.autoFilterUsed ?? false)
@@ -355,8 +413,15 @@ function Strokle() {
     setInput('')
     setError('')
     setRevealedHints([])
-    setAutoFilterUsed(autoFilter)
-    setJlptFilterUsed(jlptFilter)
+    setHintOrder(shuffleHints())
+    setSelectedComponents([])
+    setExcludedComponents([])
+    setFilterQuery('')
+    setStrokeFilter(0)
+    setAutoFilter(false)
+    setJlptFilter(false)
+    setAutoFilterUsed(false)
+    setJlptFilterUsed(false)
 
     if (inheritGuess && previousAnswer !== nextTarget) {
       await submitGuess(previousAnswer, nextTarget)
@@ -464,24 +529,11 @@ function Strokle() {
       </div>
       <div className={`strokle-game-layout ${finished ? 'finished' : ''}`}>
         <div className="strokle-board-section">
-      <div className="strokle-board">
-        {Array.from({ length: 9 }, (_, index) => {
-          const guess = guesses[index]
-
-          return (
-            <div className="strokle-row" key={index}>
-              {guess ? (
-                <KanjiGlyph
-                  kanji={guess}
-                  groupColors={guessColors[guess]}
-                />
-              ) : (
-                <div className="strokle-empty-glyph" />
-              )}
-            </div>
-          )
-        })}
-      </div>
+      <StrokleBoard
+        guesses={guesses}
+        guessColors={guessColors}
+        hasSutegoma={hasSutegoma}
+      />
 
       <div className="strokle-legend">
         <span><i className="legend-correct" /> Correct position</span>
@@ -521,30 +573,44 @@ function Strokle() {
 
         {!finished && (
           <div className="strokle-hint-buttons">
-            <button
-              disabled={allHintsRevealed}
-              onClick={() =>
-                setRevealedHints(previous => [...previous, nextHint])
-              }
-            >
-              <span className="hint-icon">語</span>
+            {visibleHintOrder.map(index => {
+              const revealed = revealedHints.includes(index)
+              const item = vocabularyHint[index]
 
-              <span>
-                {hintCount === 0
-                  ? 'No hints available'
-                  : allHintsRevealed
-                    ? 'All hints revealed'
-                    : `Vocabulary hint ${nextHint + 1}/${hintCount}`}
-              </span>
+              return (
+                <button
+                  key={index}
+                  className={revealed ? 'revealed' : ''}
+                  disabled={revealed}
+                  onClick={() =>
+                    setRevealedHints(previous =>
+                      previous.includes(index)
+                        ? previous
+                        : [...previous, index]
+                    )
+                  }
+                >
+                  {revealed ? (
+                    <strong className="hint-word">
+                      {item.word.replaceAll('□', '___')}
+                    </strong>
+                  ) : (
+                    <>
+                      <span className="hint-icon">?</span>
+                      <small>+0.5 A</small>
+                    </>
+                  )}
+                </button>
+              )
+            })}
 
-              <small>
-                {!allHintsRevealed && 'Reveal hint'}
-              </small>
-            </button>
+            {hintCount === 0 && (
+              <p>No hints available.</p>
+            )}
           </div>
         )}
 
-        {(finished || revealedHints.length > 0) && (
+        {finished && (
           <div className="strokle-hint-results">
             {finished && targetInfo && (
               <div className="strokle-answer-review">
@@ -680,6 +746,15 @@ function Strokle() {
       )}
 
       <RadicalBank
+        key={gameId}
+        manualSelected={manualSelected}
+        setSelectedComponents={setSelectedComponents}
+        manualExcluded={manualExcluded}
+        setExcludedComponents={setExcludedComponents}
+        query={filterQuery}
+        setQuery={setFilterQuery}
+        strokeFilter={strokeFilter}
+        setStrokeFilter={setStrokeFilter}
         autoFilter={autoFilter}
         jlptFilter={jlptFilter}
         onAutoFilterChange={enabled => {

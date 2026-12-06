@@ -260,7 +260,7 @@
 
 .strokle-hint-buttons {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -271,6 +271,8 @@
   justify-content: center;
   gap: 7px;
   min-width: 0;
+  min-height: 85px;
+  overflow-wrap: anywhere;
   padding: 15px 8px;
   background: rgba(244, 163, 196, 0.10);
   border: 1px solid #6c4a61;
@@ -300,6 +302,12 @@
 .hint-icon {
   font-size: 23px;
   line-height: 1;
+}
+
+.hint-word {
+  color: #f9a8d4;
+  font-size: 20px;
+  font-weight: 600;
 }
 
 .strokle-hint-buttons small {
@@ -678,4 +686,45 @@
 
 .strokle-shield-result:empty {
   display: none;
+}
+
+/* Scrollbar styling */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #594657 #201c26;
+}
+
+/* Miniature board previews */
+
+.strokle-board.mini {
+  width: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  margin: 0;
+}
+
+.strokle-board.mini .strokle-row {
+  min-width: 0;
+}
+
+.strokle-board.mini .strokle-glyph,
+.strokle-board.mini .strokle-glyph-fallback,
+.strokle-board.mini .strokle-empty-glyph {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  border-width: 1px;
+  border-radius: 3px;
+}
+
+.strokle-board.mini .strokle-glyph-fallback {
+  font-size: 16px;
+}
+
+/* Inherited 捨て駒 */
+
+.strokle-row.sutegoma .strokle-glyph,
+.strokle-row.sutegoma .strokle-glyph-fallback {
+  border-color: #a78bda;
 }

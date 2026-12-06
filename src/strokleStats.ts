@@ -1,3 +1,10 @@
+import type { SavedGame } from './strokleSave'
+
+export type BoardSnapshot = Pick<
+  SavedGame,
+  'guesses' | 'hasSutegoma' | 'guessColors'
+>
+
 export type Difficulty =
   'N5' | 'N4' | 'N3' | 'N2' | 'N1' | 'All'
 
@@ -8,6 +15,7 @@ export type GameRecord = {
   won: boolean
   guesses: number
   guessedKanji?: string[]
+  boardSnapshot?: BoardSnapshot
   hintsUsed: number
   autoFilterUsed?: boolean
   jlptFilterUsed?: boolean
@@ -43,7 +51,7 @@ export function recordGame(game: GameRecord) {
 export function getGameAssists(
   game: Pick<GameRecord, 'hintsUsed' | 'autoFilterUsed' | 'jlptFilterUsed'>
 ) {
-  return game.hintsUsed
+  return game.hintsUsed * 0.5
     + Number(game.autoFilterUsed ?? false)
     + Number(game.jlptFilterUsed ?? false) * 2
 }
