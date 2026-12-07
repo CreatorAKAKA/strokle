@@ -673,10 +673,19 @@ function Strokle() {
                     <div key={index} className="strokle-vocab-item">
                       {finished ? (
                         <>
-                          <ruby>
-                            {item.word.replaceAll('□', target)}
-                            <rt>{item.reading}</rt>
-                          </ruby>
+                          <a
+                            className="strokle-vocab-link"
+                            href={`/dictionary?q=${encodeURIComponent(
+                              item.word.replaceAll('□', target)
+                            )}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            <ruby>
+                              {item.word.replaceAll('□', target)}
+                              <rt>{item.reading}</rt>
+                            </ruby>
+                          </a>
 
                           <span className="strokle-vocab-meaning">
                             {item.meaning}

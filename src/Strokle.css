@@ -728,3 +728,15 @@
 .strokle-row.sutegoma .strokle-glyph-fallback {
   border-color: #a78bda;
 }
+
+.strokle-vocab-link {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.strokle-vocab-link:hover {
+  color: #a78bda;
+  text-decoration: underline;
+}
