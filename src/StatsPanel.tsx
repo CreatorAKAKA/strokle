@@ -58,7 +58,7 @@ export default function StatsPanel() {
       'Earn one shield per blind solve, up to three per difficulty. Losing consumes a shield instead of resetting your streak.'],
 
     ['Unique kanji used', stats.uniqueKanjiUsed,
-      'Number of distinct kanji manually guessed in completed games, excluding 捨て駒.'],
+      'Number of distinct kanji manually guessed across all completed games.'],
   ]
 
   return (

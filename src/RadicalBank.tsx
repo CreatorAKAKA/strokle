@@ -237,6 +237,14 @@ function RadicalBank({
             value={query}
             onChange={event => setQuery(event.target.value)}
           />
+          <div className="component-click-guide">
+            <span className="component-click-include">
+              Left-click: Include
+            </span>
+            <span className="component-click-exclude">
+              Right-click: Exclude
+            </span>
+          </div>
 
           <div className="radical-section-label radical-filter-header">
             <span>Stroke count</span>
@@ -267,23 +275,6 @@ function RadicalBank({
         </div>
 
         <div className="radical-lookup">
-          <div className="radical-filter-header">
-            <span>Selected components</span>
-
-            <button
-              className="radical-clear-selection"
-              disabled={!hasFilters || autoFilter}
-              onClick={() => {
-                setSelectedComponents([])
-                setExcludedComponents([])
-                setQuery('')
-                setStrokeFilter(0)
-              }}
-            >
-              Clear all
-            </button>
-          </div>
-
           <div className="radical-filter-toggles">
             <button
               className={`radical-switch ${autoFilter ? 'active' : ''}`}
@@ -307,6 +298,22 @@ function RadicalBank({
                 {jlptFilterUsed ? '✓ Used' : '+2 A'}
               </span>
               <span className="radical-switch-track" />
+            </button>
+          </div>
+          <div className="radical-filter-header">
+            <span>Selected components</span>
+
+            <button
+              className="radical-clear-selection"
+              disabled={!hasFilters || autoFilter}
+              onClick={() => {
+                setSelectedComponents([])
+                setExcludedComponents([])
+                setQuery('')
+                setStrokeFilter(0)
+              }}
+            >
+              Clear all
             </button>
           </div>
 
