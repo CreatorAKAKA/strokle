@@ -46,6 +46,10 @@ export function recordGame(game: GameRecord) {
     STORAGE_KEY,
     JSON.stringify(history)
   )
+
+  window.dispatchEvent(
+    new CustomEvent('strokle:game-completed')
+  )
 }
 
 export function getGameAssists(
