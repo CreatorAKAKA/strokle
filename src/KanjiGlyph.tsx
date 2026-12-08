@@ -15,12 +15,14 @@ type KanjiGlyphProps = {
   kanji: string
   componentColors?: Record<string, GlyphStatus>
   groupColors?: Record<string, GlyphStatus>
+  className?: string
 }
 
 function KanjiGlyph({
   kanji,
   componentColors = {},
   groupColors = {},
+  className = '',
 }: KanjiGlyphProps) {
   const code = kanji.codePointAt(0)
     ?.toString(16)
@@ -54,7 +56,7 @@ function KanjiGlyph({
 
   if (!rawSvg) {
     return (
-      <div className="strokle-glyph-fallback">
+      <div className={`strokle-glyph-fallback ${className}`}>
         {kanji}
       </div>
     )
@@ -71,7 +73,7 @@ function KanjiGlyph({
 
 
   return (
-    <svg className="strokle-glyph" viewBox="0 0 109 109">
+    <svg className={`strokle-glyph ${className}`} viewBox="0 0 109 109">
       <line
         x1="54.5" y1="0" x2="54.5" y2="109"
         className="strokle-guide"

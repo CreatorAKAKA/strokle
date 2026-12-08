@@ -15,7 +15,13 @@ const filters: StatsFilter[] = [
   'Overall', 'N5', 'N4', 'N3', 'N2', 'N1', 'All'
 ]
 
-export default function StatsPanel() {
+type StatsPanelProps = {
+  xpByKanji?: Record<string, number>
+}
+
+export default function StatsPanel({
+  xpByKanji = {},
+}: StatsPanelProps) {
   const [filter, setFilter] =
     useState<StatsFilter>('Overall')
 
@@ -173,6 +179,7 @@ export default function StatsPanel() {
                 guesses={game.boardSnapshot.guesses}
                 guessColors={game.boardSnapshot.guessColors}
                 hasSutegoma={game.boardSnapshot.hasSutegoma}
+                xpByKanji={xpByKanji}
                 mini
               />
             ) : (

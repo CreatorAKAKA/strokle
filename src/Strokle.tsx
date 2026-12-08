@@ -22,6 +22,8 @@ import {
   getLastDifficulty,
   saveLastDifficulty,
 } from './strokleSave'
+import { getKanjiTier } from './kanjiTiers'
+import './kanjiTiers.css'
 
 const StatsPanel = lazy(() => import('./StatsPanel'))
 const RadicalBank = lazy(() => import('./RadicalBank'))
@@ -61,9 +63,13 @@ function shuffleHints() {
 
 type StrokleProps = {
   hotbar?: (string | null)[]
+  xpByKanji?: Record<string, number>
 }
 
-function Strokle({ hotbar = [] }: StrokleProps) {
+function Strokle({
+  hotbar = [],
+  xpByKanji = {},
+}: StrokleProps) {
   const [difficulty, setDifficulty] =
     useState<Difficulty>(getLastDifficulty)
 
@@ -542,7 +548,7 @@ function Strokle({ hotbar = [] }: StrokleProps) {
             </button>
 
             <Suspense fallback={<p>Loading statistics...</p>}>
-              <StatsPanel />
+              <StatsPanel xpByKanji={xpByKanji} />
             </Suspense>
           </div>
         </div>
@@ -604,6 +610,7 @@ function Strokle({ hotbar = [] }: StrokleProps) {
         guesses={guesses}
         guessColors={guessColors}
         hasSutegoma={hasSutegoma}
+        xpByKanji={xpByKanji}
       />
 
       <div className="strokle-legend">
@@ -834,12 +841,19 @@ function Strokle({ hotbar = [] }: StrokleProps) {
               key={index}
               type="button"
               className={`strokle-hotbar-slot${
+                kanji
+                  ? ` kanji-prestige tier-${getKanjiTier(
+                      xpByKanji[kanji] ?? 0
+                    ).name.toLowerCase()}`
+                  : ''
+              }${
                 kanji && guesses.includes(kanji)
                   ? ' used'
                   : ''
-              }${kanji && input === kanji
-                ? ' selected'
-                : ''
+              }${
+                kanji && input === kanji
+                  ? ' selected'
+                  : ''
               }`}
               disabled={
                 !kanji ||

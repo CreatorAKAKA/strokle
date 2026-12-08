@@ -768,14 +768,16 @@
   transition: background 0.15s, border-color 0.15s;
 }
 
-.strokle-hotbar-slot:not(:disabled):hover {
-  background: #392b3d;
-  border-color: #f9a8d4;
+.strokle-hotbar-slot:not(:disabled):hover,
+.strokle-hotbar-slot.selected {
+  background-color: #392b3d;
 }
 
-.strokle-hotbar-slot.selected {
+.strokle-hotbar-slot:not(:disabled):hover:not(.kanji-prestige),
+.strokle-hotbar-slot.selected:not(.kanji-prestige),
+.strokle-hotbar-slot.tier-standard:not(:disabled):hover,
+.strokle-hotbar-slot.tier-standard.selected {
   border-color: #f9a8d4;
-  background: #392b3d;
 }
 
 .strokle-hotbar-slot:disabled {
@@ -804,4 +806,30 @@
   justify-content: center;
   color: #a9a0ad;
   font-size: 14px;
+}
+
+.strokle-hotbar-slot.kanji-prestige:not(.tier-standard):not(:disabled):hover,
+.strokle-hotbar-slot.kanji-prestige:not(.tier-standard).selected {
+  outline: 2px solid #f9a8d4;
+  outline-offset: 2px;
+}
+
+.strokle-hotbar-slot.tier-silver {
+  border-color: #c0c8d5;
+}
+
+.strokle-hotbar-slot.tier-gold {
+  border-color: #efce65;
+}
+
+.strokle-hotbar-slot.tier-diamond {
+  border-color: #8ee3ed;
+}
+
+.strokle-hotbar-slot.tier-amethyst {
+  border-color: #c18aff;
+}
+
+.strokle-hotbar-slot.tier-sakurite {
+  border-color: #ff9fcf;
 }
