@@ -1,0 +1,46 @@
+.kanji-prestige.tier-silver {
+  border-color: #c0c8d5;
+  box-shadow: inset 0 0 8px #c0c8d515;
+}
+
+.kanji-prestige.tier-gold {
+  border-color: #efce65;
+  box-shadow:
+    inset 0 0 0 2px #efce6525,
+    inset 0 0 12px #efce6515;
+}
+
+.kanji-prestige.tier-diamond {
+  border-color: #8ee3ed;
+  box-shadow:
+    inset 0 0 0 2px #8ee3ed40,
+    0 0 8px #8ee3ed25;
+}
+
+.kanji-prestige.tier-amethyst {
+  border: 2px solid #c18aff;
+  background: linear-gradient(
+    145deg,
+    #39264d,
+    #211e28,
+    #30213f
+  );
+  box-shadow:
+    inset 0 0 0 2px #c18aff40,
+    inset 0 0 16px #c18aff20,
+    0 0 12px #c18aff40;
+}
+
+.kanji-prestige.tier-sakurite {
+  border: 2px solid #ff9fcf;
+  background: linear-gradient(
+    145deg,
+    #49263e,
+    #211e28,
+    #49263e
+  );
+  box-shadow:
+    inset 0 0 0 2px #ff9fcf50,
+    inset 0 0 16px #ff9fcf30,
+    0 0 12px #ff9fcf50;
+}

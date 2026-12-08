@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react'
+import { useState, useEffect, useRef, useMemo, lazy, Suspense } from 'react'
 import {
   recordGame,
   getGameAssists,
@@ -7,15 +7,15 @@ import {
   MAX_STREAK_SHIELDS,
 } from './strokleStats'
 import './Strokle.css'
-import { kanjiData } from './kanjiData'
+import validKanji from './data/valid-kanji.txt?raw'
 import KanjiGlyph from './KanjiGlyph'
 import StrokleBoard from './StrokleBoard'
 import { matchVGKanji } from './strokleMatcher'
 import type { MatchStatus } from './strokleMatcher'
-import RadicalBank from './RadicalBank'
 import joyoData from './data/joyo.json'
-import strokleHints from './data/strokle-hints.json'
-import StatsPanel from './StatsPanel'
+import eligibleHints from './data/hint-eligible.json'
+import { loadTargetHints } from './strokleHintData'
+import type { TargetHints } from './strokleHintData'
 import {
   getSavedGame,
   saveGame,
@@ -23,22 +23,23 @@ import {
   saveLastDifficulty,
 } from './strokleSave'
 
+const StatsPanel = lazy(() => import('./StatsPanel'))
+const RadicalBank = lazy(() => import('./RadicalBank'))
+
 type Difficulty = 'N5' | 'N4' | 'N3' | 'N2' | 'N1' | 'All'
 
 const difficulties: Difficulty[] = [
   'N5', 'N4', 'N3', 'N2', 'N1', 'All'
 ]
+const validKanjiSet = new Set(validKanji)
+
+const eligibleHintSet = new Set(eligibleHints)
 
 function getAnswerPool(difficulty: Difficulty) {
-  const hints = strokleHints as Record<
-    string,
-    { vocabulary: unknown[] }
-  >
-
   return Object.entries(joyoData)
     .filter(([kanji, data]) =>
-      Object.hasOwn(kanjiData, kanji) &&
-      hints[kanji]?.vocabulary?.length === 4 &&
+      validKanjiSet.has(kanji) &&
+      eligibleHintSet.has(kanji) &&
       (
         difficulty === 'All' ||
         data.jlpt_new === Number(difficulty.slice(1))
@@ -58,7 +59,11 @@ function shuffleHints() {
   return order
 }
 
-function Strokle() {
+type StrokleProps = {
+  hotbar?: (string | null)[]
+}
+
+function Strokle({ hotbar = [] }: StrokleProps) {
   const [difficulty, setDifficulty] =
     useState<Difficulty>(getLastDifficulty)
 
@@ -75,6 +80,7 @@ function Strokle() {
   })
 
   const [input, setInput] = useState('')
+  const guessInputRef = useRef<HTMLInputElement>(null)
 
   const [guesses, setGuesses] = useState<string[]>(
     initialGame?.guesses ?? []
@@ -191,16 +197,44 @@ function Strokle() {
     jlptFilterUsed,
   ])
 
-  const targetHints = (
-    strokleHints as Record<string, {
-      radical: string | null
-      vocabulary: {
-        word: string
-        reading: string
-        meaning: string
-      }[]
-    }>
-  )[target]
+  const [loadedHints, setLoadedHints] = useState<{
+    target: string
+    data: TargetHints | null
+  } | null>(null)
+
+  const [hintError, setHintError] = useState<string | null>(null)
+  const [hintRetry, setHintRetry] = useState(0)
+
+  useEffect(() => {
+    let cancelled = false
+
+    setHintError(null)
+
+    loadTargetHints(target)
+      .then(data => {
+        if (!cancelled) {
+          setLoadedHints({ target, data })
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setHintError(target)
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [target, hintRetry])
+
+  const hintsFailed = hintError === target
+  const hintsLoading =
+    loadedHints?.target !== target && !hintsFailed
+
+  const targetHints =
+    loadedHints?.target === target
+      ? loadedHints.data
+      : null
 
   const vocabularyHint = targetHints?.vocabulary ?? []
 
@@ -267,7 +301,7 @@ function Strokle() {
     autoFilterUsed,
     jlptFilterUsed,
   ])
-  
+
   async function submitGuess(
     automaticGuess?: string,
     nextTarget?: string
@@ -282,7 +316,7 @@ function Strokle() {
     const guess = automaticGuess ?? input.trim()
     const currentTarget = nextTarget ?? target
 
-    if (!Object.hasOwn(kanjiData, guess)) {
+    if (!validKanjiSet.has(guess)) {
       setError('Kanji not in the current dictionary.')
       return
     }
@@ -294,7 +328,7 @@ function Strokle() {
 
     matchingRef.current = true
     setIsMatching(true)
-    
+
     try {
       const matches = await matchVGKanji(guess, currentTarget)
       console.table(matches)
@@ -428,6 +462,41 @@ function Strokle() {
     }
   }
 
+  useEffect(() => {
+    function handleHotbarKey(event: KeyboardEvent) {
+      if (finished || isMatching) return
+      if (event.isComposing || event.repeat) return
+      if (event.ctrlKey || event.metaKey || event.altKey) return
+      if (!/^[1-5]$/.test(event.key)) return
+
+      const element = event.target
+
+      if (
+        element instanceof HTMLElement &&
+        (element.isContentEditable ||
+          element.matches('input, textarea, select')) &&
+        element !== guessInputRef.current
+      ) return
+
+      const index = Number(event.key) - 1
+      const kanji = hotbar[index]
+
+      if (!kanji || guesses.includes(kanji)) return
+
+      event.preventDefault()
+
+      setInput(kanji)
+      setError('')
+      guessInputRef.current?.focus()
+    }
+
+    window.addEventListener('keydown', handleHotbarKey)
+
+    return () => {
+      window.removeEventListener('keydown', handleHotbarKey)
+    }
+  }, [hotbar, guesses, finished, isMatching])
+
   return (
     <div className="strokle-page">
       <div className="strokle-title-row">
@@ -472,7 +541,9 @@ function Strokle() {
               ×
             </button>
 
-            <StatsPanel />
+            <Suspense fallback={<p>Loading statistics...</p>}>
+              <StatsPanel />
+            </Suspense>
           </div>
         </div>
       )}
@@ -547,7 +618,8 @@ function Strokle() {
             ? `正解！ Solved in ${guesses.length}/9`
             : `The answer was ${target}`}
           <div className="strokle-hints-used">
-            Hints used: {revealedHints.length}/{hintCount}
+            Hints used: {revealedHints.length}/
+            {hintsLoading || hintsFailed ? '…' : hintCount}
             <div className={`strokle-assists-earned ${won && assists === 0 ? 'blind' : ''}`}>
               {shieldResult && (
                 <div className="strokle-shield-result">
@@ -604,9 +676,18 @@ function Strokle() {
               )
             })}
 
-            {hintCount === 0 && (
+            {hintsLoading ? (
+              <p>Loading hints...</p>
+            ) : hintsFailed ? (
+              <button onClick={() => {
+                setHintError(null)
+                setHintRetry(previous => previous + 1)
+              }}>
+                Retry loading hints
+              </button>
+            ) : hintCount === 0 ? (
               <p>No hints available.</p>
-            )}
+            ) : null}
           </div>
         )}
 
@@ -667,7 +748,16 @@ function Strokle() {
                 <p>Vocabulary:</p>
               )}
 
-              {vocabularyHint.length > 0 ? (
+              {hintsLoading ? (
+                <p>Loading vocabulary...</p>
+              ) : hintsFailed ? (
+                <button onClick={() => {
+                  setHintError(null)
+                  setHintRetry(previous => previous + 1)
+                }}>
+                  Retry loading vocabulary
+                </button>
+              ) : vocabularyHint.length > 0 ? (
                 vocabularyHint.map((item, index) =>
                   finished || revealedHints.includes(index) ? (
                     <div key={index} className="strokle-vocab-item">
@@ -709,6 +799,7 @@ function Strokle() {
       {!finished && (
         <div className="strokle-input">
           <input
+            ref={guessInputRef}
             type="text"
             placeholder="Enter a kanji..."
             value={input}
@@ -736,14 +827,46 @@ function Strokle() {
           </button>
         </div>
       )}
-
+      {!finished && hotbar.length > 0 && (
+        <div className="strokle-hotbar">
+          {hotbar.map((kanji, index) => (
+            <button
+              key={index}
+              type="button"
+              className={`strokle-hotbar-slot${
+                kanji && guesses.includes(kanji)
+                  ? ' used'
+                  : ''
+              }${kanji && input === kanji
+                ? ' selected'
+                : ''
+              }`}
+              disabled={
+                !kanji ||
+                isMatching ||
+                guesses.includes(kanji)
+              }
+              onClick={() => {
+                if (!kanji) return
+                setInput(kanji)
+                setError('')
+              }}
+            >
+              <span className="strokle-hotbar-key">
+                {index + 1}
+              </span>
+              {kanji ?? '+'}
+            </button>
+          ))}
+        </div>
+      )}
       {error && (
         <p className="strokle-error">{error}</p>
       )}
       </div>
     </div>
 
-      
+
 
       {finished && (
         <div className="strokle-result">
@@ -753,6 +876,12 @@ function Strokle() {
           </button>
         </div>
       )}
+
+      <Suspense fallback={
+        <div className="strokle-bank-loading">
+          Loading Component Bank...
+        </div>
+      }>
 
       <RadicalBank
         key={gameId}
@@ -788,6 +917,7 @@ function Strokle() {
         autoFilterUsed={autoFilterUsed}
         jlptFilterUsed={jlptFilterUsed}
       />
+      </Suspense>
     </div>
   )
 }

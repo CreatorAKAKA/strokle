@@ -1,12 +1,5 @@
 import { useState, useEffect } from 'react'
-
-const svgFiles = import.meta.glob<string>(
-  './data/kanji/*.svg',
-  {
-    query: '?raw',
-    import: 'default',
-  }
-)
+import { loadKanjiSvg } from './kanjiVG'
 
 const colors = {
   correct: '#86cba0',
@@ -41,20 +34,19 @@ function KanjiGlyph({
   useEffect(() => {
     let cancelled = false
 
-    const loader = svgFiles[`./data/kanji/${code}.svg`]
-
-    if (loader) {
-      loader().then((svg) => {
+    loadKanjiSvg(kanji)
+      .then(svg => {
         if (!cancelled) {
-          setLoadedSvg({ code, svg })
+          setLoadedSvg(svg ? { code, svg } : null)
         }
-      }).catch(console.error)
-    }
+      })
+      .catch(console.error)
 
     return () => {
       cancelled = true
     }
-  }, [code])
+  }, [kanji, code])
+
 
   const rawSvg =
     loadedSvg?.code === code ? loadedSvg?.svg : null

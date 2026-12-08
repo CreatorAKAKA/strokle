@@ -40,6 +40,8 @@ export type VGComponent = {
   }
 }
 
+const svgCache = new Map<string, Promise<string>>()
+
 export async function loadKanjiSvg(kanji: string) {
   const code = kanji.codePointAt(0)
     ?.toString(16)
@@ -47,7 +49,20 @@ export async function loadKanjiSvg(kanji: string) {
 
   const loader = svgFiles[`./data/kanji/${code}.svg`]
 
-  return loader ? await loader() : null
+  if (!loader) return null
+
+  let pending = svgCache.get(kanji)
+
+  if (!pending) {
+    pending = loader().catch(error => {
+      svgCache.delete(kanji)
+      throw error
+    })
+
+    svgCache.set(kanji, pending)
+  }
+
+  return pending
 }
 
 export async function getVGComponents(
