@@ -4,13 +4,17 @@ import {
   getGameAssists,
   getStats,
   getGameShieldResult,
+  getGameHistory,
   MAX_STREAK_SHIELDS,
 } from './strokleStats'
 import './Strokle.css'
 import validKanji from './data/valid-kanji.txt?raw'
 import KanjiGlyph from './KanjiGlyph'
 import StrokleBoard from './StrokleBoard'
-import { matchVGKanji } from './strokleMatcher'
+import {
+  matchVGKanji,
+  countMatchedComponents,
+} from './strokleMatcher'
 import type { MatchStatus } from './strokleMatcher'
 import joyoData from './data/joyo.json'
 import eligibleHints from './data/hint-eligible.json'
@@ -142,8 +146,31 @@ function Strokle({
     initialGame?.jlptFilterUsed ?? false
   )
 
+  const [componentMatchCounts, setComponentMatchCounts] =
+    useState<Record<string, number>>(
+      initialGame?.componentMatchCounts ?? {}
+    )
+
   const maxHints = 4
   const [historyVersion, setHistoryVersion] = useState(0)
+
+  useEffect(() => {
+    const handleHistoryUpdate = () => {
+      setHistoryVersion(version => version + 1)
+    }
+
+    window.addEventListener(
+      'strokle:history-updated',
+      handleHistoryUpdate
+    )
+
+    return () => {
+      window.removeEventListener(
+        'strokle:history-updated',
+        handleHistoryUpdate
+      )
+    }
+  }, [])
 
   const [showStats, setShowStats] = useState(false)
   const matchingRef = useRef(false)
@@ -157,6 +184,40 @@ function Strokle({
     autoFilterUsed,
     jlptFilterUsed,
   })
+
+  const manualGuesses = [
+    ...new Set(guesses.slice(hasSutegoma ? 1 : 0))
+  ]
+
+  const usageXP = manualGuesses.length * 3
+
+  const historicalCounts = useMemo(
+    () => finished
+      ? getGameHistory().find(
+          game => game.id === gameId
+        )?.componentMatchCounts
+      : undefined,
+    [finished, gameId, historyVersion]
+  )
+
+  const rewardCounts = {
+    ...componentMatchCounts,
+    ...historicalCounts,
+  }
+
+  const componentXP = manualGuesses.reduce(
+    (sum, kanji) =>
+      sum + (rewardCounts[kanji] ?? 0),
+    0
+  )
+
+  const solveXP = won ? 2 : 0
+  const blindXP = won && assists === 0 ? 3 : 0
+  const victoryXP = won ? 5 : 0
+
+  const totalXP =
+    usageXP + componentXP + solveXP + blindXP + victoryXP
+
   const { streakShields } = useMemo(
     () => getStats(difficulty),
     [difficulty, historyVersion]
@@ -176,6 +237,7 @@ function Strokle({
       won,
       guesses: guesses.length - (hasSutegoma ? 1 : 0),
       guessedKanji: guesses.slice(hasSutegoma ? 1 : 0),
+      componentMatchCounts,
       boardSnapshot: {
         guesses: [...guesses],
         hasSutegoma,
@@ -198,6 +260,7 @@ function Strokle({
     guesses,
     hasSutegoma,
     guessColors,
+    componentMatchCounts,
     revealedHints.length,
     autoFilterUsed,
     jlptFilterUsed,
@@ -274,6 +337,7 @@ function Strokle({
       guesses,
       hasSutegoma,
       guessColors,
+      componentMatchCounts,
       componentStatuses,
       revealedHints,
       hintOrder,
@@ -295,6 +359,7 @@ function Strokle({
     guesses,
     hasSutegoma,
     guessColors,
+    componentMatchCounts,
     componentStatuses,
     revealedHints,
     hintOrder,
@@ -378,7 +443,12 @@ function Strokle({
         ...previous,
         [guess]: strokeColors,
       }))
-
+      if (!automatic) {
+        setComponentMatchCounts(previous => ({
+          ...previous,
+          [guess]: countMatchedComponents(matches),
+        }))
+      }
       setGuesses((previous) => [...previous, guess])
       setInput('')
       setError('')
@@ -411,6 +481,7 @@ function Strokle({
     setGuesses(saved?.guesses ?? [])
     setHasSutegoma(saved?.hasSutegoma ?? false)
     setGuessColors(saved?.guessColors ?? {})
+    setComponentMatchCounts(saved?.componentMatchCounts ?? {})
     setComponentStatuses(saved?.componentStatuses ?? {})
     setRevealedHints(saved?.revealedHints ?? [])
     setHintOrder(saved?.hintOrder ?? shuffleHints())
@@ -449,6 +520,7 @@ function Strokle({
     setHasSutegoma(inheritGuess && previousAnswer !== nextTarget)
     setGuesses([])
     setGuessColors({})
+    setComponentMatchCounts({})
     setComponentStatuses({})
     setInput('')
     setError('')
@@ -642,6 +714,59 @@ function Strokle({
           </div>
         </h2>
       )}
+
+      {finished && (
+        <div className="strokle-xp-rewards">
+          <div className="strokle-xp-label">
+            KanjiDex Rewards
+          </div>
+
+          <div className="strokle-xp-total">
+            +{totalXP} XP
+          </div>
+
+          <div className="strokle-xp-breakdown">
+            {[
+              {
+                label: 'Kanji usage',
+                xp: usageXP,
+                description: '+3 XP for each manually guessed kanji.',
+              },
+              {
+                label: 'Component matches',
+                xp: componentXP,
+                description: '+1 XP per matched component, regardless of position. Overlapping components are not counted twice.',
+              },
+              {
+                label: 'Blind solve',
+                xp: blindXP,
+                description: '+3 XP to the target kanji for solving without assists.',
+              },
+              {
+                label: 'Victory',
+                xp: solveXP + victoryXP,
+                description: '+7 XP to the target kanji for winning the game.',
+              },
+            ].map(({ label, xp, description }) => (
+              <div
+                className="strokle-xp-row"
+                key={label}
+              >
+                <span
+                  className="strokle-xp-category"
+                  tabIndex={0}
+                >
+                  {label}
+                  <span className="strokle-xp-tooltip">
+                    {description}
+                  </span>
+                </span>
+                <strong>+{xp}</strong>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       </div>
       <div className="strokle-hints">
         {!finished && (
@@ -834,44 +959,70 @@ function Strokle({
           </button>
         </div>
       )}
-      {!finished && hotbar.length > 0 && (
-        <div className="strokle-hotbar">
-          {hotbar.map((kanji, index) => (
-            <button
-              key={index}
-              type="button"
-              className={`strokle-hotbar-slot${
-                kanji
-                  ? ` kanji-prestige tier-${getKanjiTier(
-                      xpByKanji[kanji] ?? 0
-                    ).name.toLowerCase()}`
-                  : ''
-              }${
-                kanji && guesses.includes(kanji)
-                  ? ' used'
-                  : ''
-              }${
-                kanji && input === kanji
-                  ? ' selected'
-                  : ''
-              }`}
-              disabled={
-                !kanji ||
-                isMatching ||
-                guesses.includes(kanji)
-              }
-              onClick={() => {
-                if (!kanji) return
-                setInput(kanji)
-                setError('')
-              }}
-            >
-              <span className="strokle-hotbar-key">
-                {index + 1}
-              </span>
-              {kanji ?? '+'}
-            </button>
-          ))}
+      {hotbar.length > 0 && (
+        <div className={`strokle-hotbar${finished ? ' finished' : ''}`}>
+          {hotbar.map((kanji, index) => {
+            const used = !!kanji && manualGuesses.includes(kanji)
+
+            const earnedXP = used && kanji
+              ? 3 + (rewardCounts[kanji] ?? 0)
+                + (won && kanji === target
+                  ? solveXP + blindXP + victoryXP
+                  : 0)
+              : 0
+
+            return (
+              <div
+                className="strokle-hotbar-item"
+                key={index}
+              >
+                <button
+                  type="button"
+                  className={`strokle-hotbar-slot${
+                    kanji
+                      ? ` kanji-prestige tier-${getKanjiTier(
+                          xpByKanji[kanji] ?? 0
+                        ).name.toLowerCase()}`
+                      : ''
+                  }${
+                    kanji && guesses.includes(kanji)
+                      ? ' used'
+                      : ''
+                  }${
+                    !finished && kanji && input === kanji
+                      ? ' selected'
+                      : ''
+                  }`}
+                  disabled={
+                    finished ||
+                    !kanji ||
+                    isMatching ||
+                    guesses.includes(kanji)
+                  }
+                  onClick={() => {
+                    if (!kanji || finished) return
+                    setInput(kanji)
+                    setError('')
+                  }}
+                >
+                  <span className="strokle-hotbar-key">
+                    {index + 1}
+                  </span>
+                  {kanji ?? '+'}
+                </button>
+
+                {finished && kanji && (
+                  <span
+                    className={`strokle-hotbar-xp${
+                      earnedXP > 0 ? ' earned' : ''
+                    }`}
+                  >
+                    +{earnedXP} XP
+                  </span>
+                )}
+              </div>
+            )
+          })}
         </div>
       )}
       {error && (

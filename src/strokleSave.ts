@@ -6,6 +6,7 @@ export type SavedGame = {
   gameId: string
   target: string
   guesses: string[]
+  componentMatchCounts?: Record<string, number>
   hasSutegoma: boolean
   guessColors: Record<string, Record<string, MatchStatus>>
   componentStatuses: Record<string, MatchStatus>

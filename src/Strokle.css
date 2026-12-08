@@ -785,10 +785,6 @@
   cursor: default;
 }
 
-.strokle-hotbar-slot.used {
-  text-decoration: line-through;
-}
-
 .strokle-hotbar-key {
   position: absolute;
   top: 3px;
@@ -832,4 +828,105 @@
 
 .strokle-hotbar-slot.tier-sakurite {
   border-color: #ff9fcf;
+}
+
+.strokle-xp-rewards {
+  width: 260px;
+  margin: 20px auto 0;
+  padding: 16px 20px;
+  box-sizing: border-box;
+  background: #211e28;
+  border: 1px solid #5a4556;
+  border-radius: 12px;
+}
+
+.strokle-xp-label {
+  color: #a9a0ad;
+  font-size: 12px;
+  text-align: center;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.strokle-xp-total {
+  color: #f9a8d4;
+  font-size: 32px;
+  font-weight: 700;
+  text-align: center;
+  margin: 6px 0 12px;
+}
+
+.strokle-xp-breakdown {
+  border-top: 1px solid #5a4556;
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.strokle-xp-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: #a9a0ad;
+}
+
+.strokle-xp-row strong {
+  color: #f7eaf2;
+  font-weight: 500;
+}
+
+.strokle-xp-category {
+  position: relative;
+  cursor: help;
+}
+
+.strokle-xp-tooltip {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 220px;
+  padding: 10px 12px;
+  background: #2b2330;
+  border: 1px solid #806778;
+  border-radius: 8px;
+  color: #f7eaf2;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: left;
+  z-index: 30;
+  pointer-events: none;
+  box-shadow: 0 4px 16px #0005;
+}
+
+.strokle-xp-category:hover .strokle-xp-tooltip,
+.strokle-xp-category:focus .strokle-xp-tooltip {
+  display: block;
+}
+
+.strokle-hotbar-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.strokle-hotbar.finished .strokle-hotbar-slot.used {
+  opacity: 1;
+  text-decoration: none;
+  cursor: default;
+}
+
+.strokle-hotbar-xp {
+  font-size: 11px;
+  font-weight: 500;
+  color: #716876;
+  white-space: nowrap;
+}
+
+.strokle-hotbar-xp.earned {
+  color: #86cba0;
 }

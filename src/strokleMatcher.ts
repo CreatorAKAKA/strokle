@@ -184,3 +184,32 @@ export async function matchVGKanji(
 
   return results
 }
+
+export function countMatchedComponents(
+  matches: VGMatch[]
+): number {
+  const usedStrokes = new Set<string>()
+  let count = 0
+
+  const matched = matches
+    .filter(match => match.status !== 'absent')
+    .sort((a, b) =>
+      b.strokeIds.length - a.strokeIds.length
+    )
+
+  for (const match of matched) {
+    if (match.strokeIds.length === 0) continue
+
+    if (
+      match.strokeIds.some(id => usedStrokes.has(id))
+    ) {
+      continue
+    }
+
+    count += 1
+
+    match.strokeIds.forEach(id => usedStrokes.add(id))
+  }
+
+  return count
+}

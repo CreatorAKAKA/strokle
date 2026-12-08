@@ -15,6 +15,7 @@ export type GameRecord = {
   won: boolean
   guesses: number
   guessedKanji?: string[]
+  componentMatchCounts?: Record<string, number>
   boardSnapshot?: BoardSnapshot
   hintsUsed: number
   autoFilterUsed?: boolean
