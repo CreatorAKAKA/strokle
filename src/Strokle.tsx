@@ -185,11 +185,7 @@ function Strokle({
     jlptFilterUsed,
   })
 
-  const manualGuesses = [
-    ...new Set(guesses.slice(hasSutegoma ? 1 : 0))
-  ]
-
-  const usageXP = manualGuesses.length * 3
+  const usageXP = new Set(guesses).size * 3
 
   const historicalCounts = useMemo(
     () => finished
@@ -205,18 +201,18 @@ function Strokle({
     ...historicalCounts,
   }
 
-  const componentXP = manualGuesses.reduce(
+  const componentXP = [...new Set(guesses)].reduce(
     (sum, kanji) =>
       sum + (rewardCounts[kanji] ?? 0),
     0
   )
 
   const solveXP = won ? 2 : 0
-  const blindXP = won && assists === 0 ? 3 : 0
   const victoryXP = won ? 5 : 0
+  const blindMultiplier = won && assists === 0 ? 2 : 1
 
-  const totalXP =
-    usageXP + componentXP + solveXP + blindXP + victoryXP
+  const subtotalXP = usageXP + componentXP + solveXP + victoryXP
+  const totalXP = subtotalXP * blindMultiplier
 
   const { streakShields } = useMemo(
     () => getStats(difficulty),
@@ -443,12 +439,10 @@ function Strokle({
         ...previous,
         [guess]: strokeColors,
       }))
-      if (!automatic) {
-        setComponentMatchCounts(previous => ({
-          ...previous,
-          [guess]: countMatchedComponents(matches),
-        }))
-      }
+      setComponentMatchCounts(previous => ({
+        ...previous,
+        [guess]: countMatchedComponents(matches),
+      }))
       setGuesses((previous) => [...previous, guess])
       setInput('')
       setError('')
@@ -730,22 +724,21 @@ function Strokle({
               {
                 label: 'Kanji usage',
                 xp: usageXP,
-                description: '+3 XP for each manually guessed kanji.',
+                description: '+3 XP for each guessed kanji, including 捨て駒.',
               },
               {
                 label: 'Component matches',
                 xp: componentXP,
-                description: '+1 XP per matched component, regardless of position. Overlapping components are not counted twice.',
-              },
-              {
-                label: 'Blind solve',
-                xp: blindXP,
-                description: '+3 XP to the target kanji for solving without assists.',
-              },
+                description: '+1 XP per matched component, including 捨て駒. Overlapping components are not counted twice.',              },
               {
                 label: 'Victory',
                 xp: solveXP + victoryXP,
                 description: '+7 XP to the target kanji for winning the game.',
+              },
+              {
+                label: 'Blind solve (×2)',
+                xp: subtotalXP * (blindMultiplier - 1),
+                description: 'Doubles all XP earned in this round when solved without assists.',
               },
             ].map(({ label, xp, description }) => (
               <div
@@ -962,13 +955,14 @@ function Strokle({
       {hotbar.length > 0 && (
         <div className={`strokle-hotbar${finished ? ' finished' : ''}`}>
           {hotbar.map((kanji, index) => {
-            const used = !!kanji && manualGuesses.includes(kanji)
-
-            const earnedXP = used && kanji
-              ? 3 + (rewardCounts[kanji] ?? 0)
-                + (won && kanji === target
-                  ? solveXP + blindXP + victoryXP
-                  : 0)
+            const earnedXP = kanji && guesses.includes(kanji)
+              ? (
+                  3
+                  + (rewardCounts[kanji] ?? 0)
+                  + (won && kanji === target
+                    ? solveXP + victoryXP
+                    : 0)
+                ) * blindMultiplier
               : 0
 
             return (
